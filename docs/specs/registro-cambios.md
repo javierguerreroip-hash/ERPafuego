@@ -10,6 +10,7 @@ Desde 2026-11-18, cada fila nueva debe enlazar a su ficha.
 
 | Fecha | Cambio | Hash |
 |---|---|---|
+| 2026-12-02 | Corrección: cuando el servidor rechaza datos, el mensaje de error de cualquier formulario ahora dice qué falló ("Datos inválidos: …") en vez de solo "Datos inválidos" | - |
 | 2026-11-23 | Propuesta 004 (cotización con hasta 5 opciones en un solo archivo). Solo documentación, sin aprobar | - |
 | 2026-11-23 | Propuesta 003 (modificar una cotización ya vendida, con versiones y trazabilidad). Solo documentación, sin aprobar | - |
 | 2026-11-23 | Entrega 3 de la propuesta 001: ya no se crean ventas ni negocios a mano; las ventas con negocio se editan solo desde el CRM, que ahora edita también opciones de menú, impuesto y vendedor (con valor de lista de referencia). Fichas 03 y 06 | - |

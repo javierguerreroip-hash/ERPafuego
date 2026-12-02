@@ -26,7 +26,15 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
       // dejarlo viendo un mensaje de error suelto en cada pantalla.
       window.dispatchEvent(new CustomEvent('auth:unauthorized'));
     }
-    throw new Error(data?.message ?? 'Error de comunicación con el servidor');
+    // Cuando el servidor rechaza los datos (validación Zod) manda el detalle en
+    // `issues`: se muestra el primero para que el error diga QUÉ falló y no
+    // solo "Datos inválidos".
+    const detalle =
+      Array.isArray(data?.issues) && typeof data.issues[0]?.message === 'string'
+        ? (data.issues[0].message as string)
+        : null;
+    const base = data?.message ?? 'Error de comunicación con el servidor';
+    throw new Error(detalle ? `${base}: ${detalle}` : base);
   }
 
   return data as T;
