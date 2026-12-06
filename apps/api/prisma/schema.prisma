@@ -703,6 +703,12 @@ model Cotizacion {
   vendedorId              String?
   vendedor                 User?       @relation("CotizacionVendedor", fields: [vendedorId], references: [id])
   icono                  String?
+  // Propuesta 004 (2026-12-06): varias opciones por cotización. La Opción 1 está
+  // en las columnas de arriba; las opciones 2 a 5 (nombre, items, logistica,
+  // descripcion, icono) van en "alternativas".
+  nombreOpcion1          String      @default("")
+  alternativas           Json        @default("[]")
+  opcionPrincipal        Int         @default(1)
   negocioId              String?     @unique
   negocio                Negocio?    @relation(fields: [negocioId], references: [id])
   registeredById         String

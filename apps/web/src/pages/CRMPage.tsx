@@ -50,6 +50,14 @@ const COLUMN_STYLES: Record<EtapaNegocio, string> = {
   PERDIDO: 'border-red-200',
 };
 
+// Texto "3 opciones: de $2.950.000 a $3.400.000" para una cotización con varias
+// opciones (propuesta 004); los valores son los totales antes de impuestos.
+function rangoOpciones(c: CotizacionDTO | undefined): string {
+  if (!c || c.opciones.length < 2) return '';
+  const valores = c.opciones.map((o) => o.totales.subtotal);
+  return `${c.opciones.length} opciones: de ${formatCOP(Math.min(...valores))} a ${formatCOP(Math.max(...valores))}`;
+}
+
 export function CRMPage() {
   const { token } = useAuth();
   const [negocios, setNegocios] = useState<NegocioDTO[]>([]);
@@ -371,6 +379,11 @@ export function CRMPage() {
                         {formatCOP(n.valorAntesImpuestos)}
                       </p>
                       <p className="text-xs text-neutral-400">Vendedor: {n.vendedorNombre}</p>
+                      {(cotizacionPorNegocio.get(n.id)?.opciones.length ?? 0) > 1 && (
+                        <p className="text-xs text-orange-600">
+                          {rangoOpciones(cotizacionPorNegocio.get(n.id))}
+                        </p>
+                      )}
                       {cotizacionPorNegocio.get(n.id) ? (
                         <button
                           onClick={() => setVerCotizacion(cotizacionPorNegocio.get(n.id) ?? null)}

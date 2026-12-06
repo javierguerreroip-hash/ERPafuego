@@ -10,6 +10,7 @@ Desde 2026-11-18, cada fila nueva debe enlazar a su ficha.
 
 | Fecha | Cambio | Hash |
 |---|---|---|
+| 2026-12-06 | Propuesta 004 (etapas 1 y 2): cotización con hasta 5 opciones en un solo PDF (una página por opción); el CRM muestra el rango de valores. Ficha 06 | - |
 | 2026-12-02 | Corrección: cuando el servidor rechaza datos, el mensaje de error de cualquier formulario ahora dice qué falló ("Datos inválidos: …") en vez de solo "Datos inválidos" | - |
 | 2026-11-23 | Propuesta 004 (cotización con hasta 5 opciones en un solo archivo). Solo documentación, sin aprobar | - |
 | 2026-11-23 | Propuesta 003 (modificar una cotización ya vendida, con versiones y trazabilidad). Solo documentación, sin aprobar | - |

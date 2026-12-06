@@ -1,7 +1,9 @@
-import type { Cliente, Cotizacion, TaxRate, User } from '@prisma/client';
+import type { Cliente, Cotizacion, Prisma, TaxRate, User } from '@prisma/client';
 import type {
+  CotizacionAlternativaInput,
   CotizacionInput,
   CotizacionItemInput,
+  CotizacionOpcionDTO,
   CotizacionLineaInput,
   EtapaNegocio,
 } from '@erp-afuego/shared';
@@ -26,6 +28,30 @@ function serialize(cotizacion: CotizacionWithRelations) {
   const logistica = cotizacion.logistica as unknown as CotizacionLineaInput[];
   const impuestoPorcentaje = cotizacion.taxRate ? Number(cotizacion.taxRate.rate) : 0;
 
+  // Opciones normalizadas (propuesta 004): la 1 viene de las columnas de
+  // siempre; las demás, de `alternativas`. Cada una con sus propios totales.
+  const alternativas = (cotizacion.alternativas ?? []) as unknown as CotizacionAlternativaInput[];
+  const opciones: CotizacionOpcionDTO[] = [
+    {
+      numero: 1,
+      nombre: cotizacion.nombreOpcion1 || 'Opción 1',
+      items,
+      logistica,
+      descripcion: cotizacion.descripcion,
+      icono: (cotizacion.icono ?? null) as CotizacionOpcionDTO['icono'],
+      totales: calcularTotalesCotizacion(items, logistica, impuestoPorcentaje),
+    },
+    ...alternativas.map((a, i) => ({
+      numero: i + 2,
+      nombre: a.nombre || `Opción ${i + 2}`,
+      items: a.items,
+      logistica: a.logistica ?? [],
+      descripcion: a.descripcion ?? '',
+      icono: (a.icono ?? null) as CotizacionOpcionDTO['icono'],
+      totales: calcularTotalesCotizacion(a.items, a.logistica ?? [], impuestoPorcentaje),
+    })),
+  ];
+
   return {
     id: cotizacion.id,
     fecha: cotizacion.fecha.toISOString(),
@@ -48,6 +74,10 @@ function serialize(cotizacion: CotizacionWithRelations) {
     negocioId: cotizacion.negocioId,
     negocioEtapa: cotizacion.negocio?.etapa ?? null,
     totales: calcularTotalesCotizacion(items, logistica, impuestoPorcentaje),
+    nombreOpcion1: cotizacion.nombreOpcion1,
+    alternativas,
+    opcionPrincipal: cotizacion.opcionPrincipal,
+    opciones,
     registeredByName: cotizacion.registeredBy.name,
     createdAt: cotizacion.createdAt.toISOString(),
     updatedAt: cotizacion.updatedAt.toISOString(),
@@ -106,6 +136,19 @@ async function assertOpcionesMenuExisten(items: CotizacionItemInput[]) {
   }
 }
 
+// Todos los ítems de todas las opciones de la cotización (la 1 y las alternativas).
+function todosLosItems(input: CotizacionInput): CotizacionItemInput[] {
+  return [...input.items, ...input.alternativas.flatMap((a) => a.items)];
+}
+
+// Ítems y logística de la opción PRINCIPAL: es la que cuenta como valor del
+// negocio en el CRM mientras está "Cotizado".
+function opcionPrincipalDe(input: CotizacionInput) {
+  if (input.opcionPrincipal === 1) return { items: input.items, logistica: input.logistica };
+  const alt = input.alternativas[input.opcionPrincipal - 2];
+  return { items: alt.items, logistica: alt.logistica };
+}
+
 // Crea la cotización y, en la misma transacción, un Negocio en etapa
 // COTIZADO vinculado a ella — así toda cotización queda visible de
 // inmediato en el CRM (integración pedida por el negocio, 2026-09-10).
@@ -114,7 +157,7 @@ async function assertOpcionesMenuExisten(items: CotizacionItemInput[]) {
 // registraba en el sistema) — así la trazabilidad del CRM muestra al
 // vendedor real, no a quien digitó la cotización.
 export async function createCotizacion(input: CotizacionInput, registeredById: string) {
-  await assertOpcionesMenuExisten(input.items);
+  await assertOpcionesMenuExisten(todosLosItems(input));
   if (input.taxRateId) {
     const taxRate = await prisma.taxRate.findUnique({ where: { id: input.taxRateId } });
     if (!taxRate) {
@@ -125,9 +168,11 @@ export async function createCotizacion(input: CotizacionInput, registeredById: s
   const cliente = await findClienteOrThrow(input.clienteId);
   const vendedor = await findVendedorOrThrow(input.vendedorId);
 
+  // El valor del negocio en el CRM es el de la opción PRINCIPAL (propuesta 004).
+  const principal = opcionPrincipalDe(input);
   const totales = calcularTotalesCotizacion(
-    input.items,
-    input.logistica,
+    principal.items,
+    principal.logistica,
     0, // el % real se aplica al serializar; aquí solo se necesita el subtotal antes de impuestos
   );
 
@@ -163,6 +208,9 @@ export async function createCotizacion(input: CotizacionInput, registeredById: s
         vendedorId: vendedor.id,
         vendedorNombre: vendedor.name,
         icono: input.icono ?? null,
+        nombreOpcion1: input.nombreOpcion1,
+        alternativas: input.alternativas as unknown as Prisma.InputJsonValue,
+        opcionPrincipal: input.opcionPrincipal,
         negocioId: negocio.id,
         registeredById,
       },
@@ -184,7 +232,7 @@ export async function createCotizacion(input: CotizacionInput, registeredById: s
 //   cambios de una venta ya ganada se hacen desde el CRM ("editar negocio
 //   ganado"), que sí actualiza Ventas y Agenda.
 export async function updateCotizacion(id: string, input: CotizacionInput) {
-  await assertOpcionesMenuExisten(input.items);
+  await assertOpcionesMenuExisten(todosLosItems(input));
   const existing = await prisma.cotizacion.findUnique({
     where: { id },
     include: includeRelations,
@@ -217,7 +265,8 @@ export async function updateCotizacion(id: string, input: CotizacionInput) {
   const cliente = negocioCerrado ? null : await findClienteOrThrow(input.clienteId);
   const vendedor = negocioCerrado ? null : await findVendedorOrThrow(input.vendedorId);
 
-  const totales = calcularTotalesCotizacion(input.items, input.logistica, 0);
+  const principal = opcionPrincipalDe(input);
+  const totales = calcularTotalesCotizacion(principal.items, principal.logistica, 0);
 
   const actualizada = await prisma.$transaction(async (tx) => {
     if (cliente && vendedor && existing.negocioId) {
@@ -259,6 +308,9 @@ export async function updateCotizacion(id: string, input: CotizacionInput) {
         descripcion: input.descripcion,
         condicionesComerciales: input.condicionesComerciales,
         icono: input.icono ?? null,
+        nombreOpcion1: input.nombreOpcion1,
+        alternativas: input.alternativas as unknown as Prisma.InputJsonValue,
+        opcionPrincipal: input.opcionPrincipal,
       },
       include: includeRelations,
     });

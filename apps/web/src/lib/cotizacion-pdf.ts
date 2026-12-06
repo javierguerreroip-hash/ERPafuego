@@ -24,6 +24,22 @@ export interface CotizacionPdfData {
   // Texto del bloque DESCRIPCIÓN; si viene vacío (cotizaciones anteriores) se
   // usan los nombres de los ítems, como antes.
   descripcion?: string;
+  // Nombre de la opción de la página (solo cuando hay varias opciones).
+  nombreOpcion?: string;
+  // Propuesta 004: varias opciones de la misma cotización, en un solo archivo
+  // (una página por opción). Si viene con 2 o más, cada página usa los
+  // items/logística/totales/ilustración/descripción de su opción; si no, el PDF
+  // sale igual que siempre con los campos de arriba.
+  opciones?: CotizacionPdfOpcion[];
+}
+
+export interface CotizacionPdfOpcion {
+  nombre: string;
+  items: CotizacionLineaInput[];
+  logistica: CotizacionLineaInput[];
+  totales: CotizacionTotales;
+  icono?: CotizacionIcono | null;
+  descripcion?: string;
 }
 
 const COLOR_KRAFT: [number, number, number] = [240, 230, 210];
@@ -51,8 +67,9 @@ function money(value: number): string {
   return formatCOP(value).replace('COP', '').trim();
 }
 
-export async function generateCotizacionPDF(data: CotizacionPdfData): Promise<void> {
-  const doc = new jsPDF({ unit: 'mm', format: 'letter' });
+// Dibuja UNA página de la cotización (la plantilla de siempre). `rotulo` es el
+// texto "OPCIÓN 1 DE 3" cuando la cotización tiene varias opciones.
+async function dibujarPagina(doc: jsPDF, data: CotizacionPdfData, rotulo: string | null): Promise<void> {
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
   const margin = 14;
@@ -127,7 +144,7 @@ export async function generateCotizacionPDF(data: CotizacionPdfData): Promise<vo
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
   doc.setTextColor(...COLOR_ORANGE);
-  doc.text('PROPUESTA', leftX, leftY);
+  doc.text(rotulo ?? 'PROPUESTA', leftX, leftY);
   leftY += 6;
 
   doc.setFont('times', 'bolditalic');
@@ -227,7 +244,7 @@ export async function generateCotizacionPDF(data: CotizacionPdfData): Promise<vo
     rightY += 7;
   }
 
-  tableHeader(data.asunto);
+  tableHeader(data.nombreOpcion?.trim() || data.asunto);
   tableRows(data.items);
   subtotalRow('SUB-TOTAL', data.totales.subtotalItems);
 
@@ -321,6 +338,35 @@ export async function generateCotizacionPDF(data: CotizacionPdfData): Promise<vo
     align: 'center',
     maxWidth: colW,
   });
+
+}
+
+export async function generateCotizacionPDF(data: CotizacionPdfData): Promise<void> {
+  const doc = new jsPDF({ unit: 'mm', format: 'letter' });
+  const opciones = data.opciones ?? [];
+
+  if (opciones.length >= 2) {
+    // Un solo archivo, una página por opción.
+    for (let i = 0; i < opciones.length; i++) {
+      const o = opciones[i];
+      if (i > 0) doc.addPage();
+      await dibujarPagina(
+        doc,
+        {
+          ...data,
+          items: o.items,
+          logistica: o.logistica,
+          totales: o.totales,
+          icono: o.icono,
+          descripcion: o.descripcion,
+          nombreOpcion: o.nombre,
+        },
+        `OPCIÓN ${i + 1} DE ${opciones.length}`,
+      );
+    }
+  } else {
+    await dibujarPagina(doc, data, null);
+  }
 
   const nombreArchivo = `cotizacion_${data.clienteNombre.replace(/\s+/g, '_')}_${data.fecha}.pdf`;
   doc.save(nombreArchivo);

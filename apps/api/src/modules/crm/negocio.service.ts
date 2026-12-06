@@ -253,7 +253,13 @@ async function datosDeLaCotizacion(negocioId: string) {
   const idPorNombre = new Map(opciones.map((o) => [o.name.trim().toLowerCase(), o.id]));
   const idsValidos = new Set(opciones.map((o) => o.id));
 
-  const items = cotizacion.items as unknown as CotizacionItemInput[];
+  // Con varias opciones (propuesta 004) se usa la PRINCIPAL; la etapa 3 hará que
+  // al ganar se elija cuál aceptó el cliente.
+  const alternativas = (cotizacion.alternativas ?? []) as unknown as { items: CotizacionItemInput[] }[];
+  const items =
+    cotizacion.opcionPrincipal > 1 && alternativas[cotizacion.opcionPrincipal - 2]
+      ? alternativas[cotizacion.opcionPrincipal - 2].items
+      : (cotizacion.items as unknown as CotizacionItemInput[]);
   const cantidadPorOpcion = new Map<string, number>();
   for (const item of items) {
     const id =

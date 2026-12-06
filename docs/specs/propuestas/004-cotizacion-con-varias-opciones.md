@@ -1,6 +1,6 @@
 # Propuesta 004 · Una cotización con hasta 5 opciones en un solo archivo
 
-**Fecha:** 2026-11-23 · **Módulos:** Cotizaciones, CRM, Ventas, Agenda · **Estado:** PROPUESTA — esperando tus decisiones (sección final). No se ha tocado código.
+**Fecha:** 2026-11-23 · **Módulos:** Cotizaciones, CRM, Ventas, Agenda · **Estado:** APROBADA el 2026-12-06 (con todas las recomendaciones). **Etapas 1 y 2 construidas (crear/editar varias opciones y PDF de varias páginas), pendientes de verificar.** Etapa 3 (elegir opción al ganar): pendiente.
 
 ## Petición del dueño
 > Permitir hacer varias cotizaciones para el mismo evento, cuando el cliente quiere analizar varias opciones. Deben salir en un solo archivo, como "Opción 1" y "Opción 2". Hasta 5 opciones para un mismo cliente en un solo archivo.
@@ -97,4 +97,4 @@ COTIZACIÓN (un cliente, un evento, un vendedor, una fecha, un lugar)
 6. **Orden de construcción:** esta propuesta antes que la 003. *(Recomiendo que sí.)*
 
 ## Decisión del dueño
-- [ ] Apruebo con las recomendaciones  ·  [ ] Apruebo con cambios: ______________________
+- [x] **Aprobada con las recomendaciones, 2026-12-06.**

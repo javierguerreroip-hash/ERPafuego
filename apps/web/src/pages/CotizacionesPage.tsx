@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   COTIZACION_CONDICIONES_DEFAULT,
+  COTIZACION_MAX_OPCIONES,
   COTIZACION_ICONOS,
   COTIZACION_ICONO_LABELS,
   ETAPA_NEGOCIO_LABELS,
   cotizacionSchema,
   type ClienteDTO,
+  type CotizacionAlternativaInput,
   type CotizacionDTO,
   type CotizacionIcono,
   type CotizacionInput,
@@ -39,6 +41,9 @@ function emptyForm(): CotizacionInput {
     condicionesComerciales: COTIZACION_CONDICIONES_DEFAULT,
     vendedorId: '',
     icono: null,
+    nombreOpcion1: '',
+    alternativas: [],
+    opcionPrincipal: 1,
   };
 }
 
@@ -77,6 +82,56 @@ function sumaLineas(lineas: CotizacionLineaInput[]): number {
   return round2(lineas.reduce((sum, l) => sum + l.cantidad * l.valorUnitario, 0));
 }
 
+// Propuesta 004: la cotización puede traer hasta 5 opciones. La Opción 1 vive
+// en los campos de siempre del formulario; las opciones 2 a 5, en
+// `alternativas`. Estos dos helpers leen y escriben "una opción" por su
+// posición (0 = Opción 1) para que el resto de la pantalla no tenga que
+// distinguir dónde está guardada.
+interface OpcionForm {
+  nombre: string;
+  items: CotizacionItemInput[];
+  logistica: CotizacionLineaInput[];
+  descripcion: string;
+  icono: CotizacionIcono | null | undefined;
+}
+
+function opcionDeForm(f: CotizacionInput, idx: number): OpcionForm {
+  if (idx === 0) {
+    return {
+      nombre: f.nombreOpcion1,
+      items: f.items,
+      logistica: f.logistica,
+      descripcion: f.descripcion,
+      icono: f.icono,
+    };
+  }
+  const a = f.alternativas[idx - 1];
+  return {
+    nombre: a.nombre,
+    items: a.items,
+    logistica: a.logistica,
+    descripcion: a.descripcion,
+    icono: a.icono,
+  };
+}
+
+function conOpcion(f: CotizacionInput, idx: number, patch: Partial<OpcionForm>): CotizacionInput {
+  if (idx === 0) {
+    return {
+      ...f,
+      nombreOpcion1: patch.nombre ?? f.nombreOpcion1,
+      items: patch.items ?? f.items,
+      logistica: patch.logistica ?? f.logistica,
+      descripcion: patch.descripcion ?? f.descripcion,
+      icono: 'icono' in patch ? patch.icono : f.icono,
+    };
+  }
+  return {
+    ...f,
+    alternativas: f.alternativas.map((a, i) => (i === idx - 1 ? { ...a, ...patch } : a)),
+  };
+}
+
 export function CotizacionesPage() {
   const { token } = useAuth();
   const [view, setView] = useState<'list' | 'form'>('list');
@@ -93,7 +148,9 @@ export function CotizacionesPage() {
   const [editing, setEditing] = useState<CotizacionDTO | null>(null);
   // Una vez que la persona escribe en la descripción, dejamos de
   // sobrescribirla al cambiar de menú (hay un botón para restaurarla).
-  const [descripcionEditada, setDescripcionEditada] = useState(false);
+  const [descEditadas, setDescEditadas] = useState<boolean[]>([false]);
+  // Posición de la opción que se está editando (0 = Opción 1).
+  const [activa, setActiva] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
   const formErrorRef = useRef<HTMLParagraphElement>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -137,7 +194,8 @@ export function CotizacionesPage() {
 
   function openNueva() {
     setEditing(null);
-    setDescripcionEditada(false);
+    setDescEditadas([false]);
+    setActiva(0);
     setForm(emptyForm());
     setFormError(null);
     setView('form');
@@ -148,7 +206,13 @@ export function CotizacionesPage() {
     // Las cotizaciones anteriores no tienen descripción guardada: se
     // precarga desde los menús de sus ítems (se puede editar o dejar así).
     const descripcion = c.descripcion || componerDescripcion(c.items, opcionesMenu);
-    setDescripcionEditada(Boolean(c.descripcion));
+    setDescEditadas(c.opciones.map((o) => Boolean(o.descripcion)));
+    setActiva(0);
+    const vincular = (items: CotizacionItemInput[]): CotizacionItemInput[] =>
+      items.map((it) => ({
+        ...it,
+        opcionMenuId: it.opcionMenuId ?? opcionDelItem(it, opcionesMenu)?.id ?? null,
+      }));
     setForm({
       fecha: c.fecha.slice(0, 10),
       asunto: c.asunto,
@@ -157,40 +221,101 @@ export function CotizacionesPage() {
       clienteId: c.clienteId ?? '',
       // Cotizaciones anteriores: enlaza cada ítem con su opción de menú por
       // nombre (si el menú ya no existe, queda sin enlazar y hay que elegirlo).
-      items: c.items.map((it) => ({
-        ...it,
-        opcionMenuId: it.opcionMenuId ?? opcionDelItem(it, opcionesMenu)?.id ?? null,
-      })),
+      items: vincular(c.items),
       logistica: c.logistica,
       taxRateId: c.taxRateId,
       descripcion,
       condicionesComerciales: c.condicionesComerciales,
       vendedorId: c.vendedorId ?? '',
       icono: c.icono,
+      nombreOpcion1: c.nombreOpcion1,
+      alternativas: c.alternativas.map((a) => ({
+        ...a,
+        items: vincular(a.items),
+        descripcion: a.descripcion || componerDescripcion(a.items, opcionesMenu),
+      })),
+      opcionPrincipal: c.opcionPrincipal,
     });
     setFormError(null);
     setView('form');
   }
 
-  // Cambia los ítems y, si la descripción no se ha editado a mano, la
-  // recompone con la de los menús elegidos.
+  const totalOpciones = 1 + form.alternativas.length;
+  // Por si se quitó la última opción mientras estaba seleccionada.
+  const idxActiva = Math.min(activa, totalOpciones - 1);
+  const opcion = opcionDeForm(form, idxActiva);
+
+  // Cambia los ítems de la opción activa y, si su descripción no se ha editado
+  // a mano, la recompone con la de los menús elegidos.
   function applyItems(items: CotizacionItemInput[]) {
-    setForm({
-      ...form,
-      items,
-      descripcion: descripcionEditada ? form.descripcion : componerDescripcion(items, opcionesMenu),
-    });
+    setForm(
+      conOpcion(form, idxActiva, {
+        items,
+        descripcion: descEditadas[idxActiva]
+          ? opcion.descripcion
+          : componerDescripcion(items, opcionesMenu),
+      }),
+    );
   }
 
   function updateItem(index: number, patch: Partial<CotizacionItemInput>) {
-    applyItems(form.items.map((item, i) => (i === index ? { ...item, ...patch } : item)));
+    applyItems(opcion.items.map((item, i) => (i === index ? { ...item, ...patch } : item)));
   }
 
   function updateLogistica(index: number, patch: Partial<CotizacionLineaInput>) {
-    setForm({
-      ...form,
-      logistica: form.logistica.map((item, i) => (i === index ? { ...item, ...patch } : item)),
-    });
+    setForm(
+      conOpcion(form, idxActiva, {
+        logistica: opcion.logistica.map((item, i) => (i === index ? { ...item, ...patch } : item)),
+      }),
+    );
+  }
+
+  // Agrega una opción nueva (vacía) o una copia de la que se está editando.
+  function agregarOpcion(duplicar: boolean) {
+    if (totalOpciones >= COTIZACION_MAX_OPCIONES) {
+      setFormError(`Máximo ${COTIZACION_MAX_OPCIONES} opciones por cotización`);
+      return;
+    }
+    setFormError(null);
+    const nueva: CotizacionAlternativaInput = duplicar
+      ? {
+          nombre: opcion.nombre ? `${opcion.nombre} (copia)` : '',
+          items: opcion.items.map((i) => ({ ...i })),
+          logistica: opcion.logistica.map((l) => ({ ...l })),
+          descripcion: opcion.descripcion,
+          icono: opcion.icono ?? null,
+        }
+      : { nombre: '', items: [emptyLinea()], logistica: [], descripcion: '', icono: null };
+    setForm({ ...form, alternativas: [...form.alternativas, nueva] });
+    setDescEditadas([...descEditadas, duplicar ? Boolean(descEditadas[idxActiva]) : false]);
+    setActiva(totalOpciones);
+  }
+
+  // Quita la opción activa (queda al menos una). Si era la Opción 1, la 2 pasa
+  // a ocupar su lugar. Ajusta cuál es la principal.
+  function quitarOpcion() {
+    if (totalOpciones <= 1) return;
+    let siguiente: CotizacionInput;
+    if (idxActiva === 0) {
+      const [primera, ...resto] = form.alternativas;
+      siguiente = {
+        ...form,
+        nombreOpcion1: primera.nombre,
+        items: primera.items,
+        logistica: primera.logistica,
+        descripcion: primera.descripcion,
+        icono: primera.icono,
+        alternativas: resto,
+      };
+    } else {
+      siguiente = { ...form, alternativas: form.alternativas.filter((_, i) => i !== idxActiva - 1) };
+    }
+    let principal = form.opcionPrincipal;
+    if (principal === idxActiva + 1) principal = 1;
+    else if (principal > idxActiva + 1) principal -= 1;
+    setForm({ ...siguiente, opcionPrincipal: principal });
+    setDescEditadas(descEditadas.filter((_, i) => i !== idxActiva));
+    setActiva(Math.max(0, idxActiva - 1));
   }
 
   const filteredCotizaciones = cotizaciones.filter((c) => {
@@ -203,8 +328,8 @@ export function CotizacionesPage() {
     );
   });
 
-  const subtotalItems = sumaLineas(form.items);
-  const subtotalLogistica = sumaLineas(form.logistica);
+  const subtotalItems = sumaLineas(opcion.items);
+  const subtotalLogistica = sumaLineas(opcion.logistica);
   const subtotal = round2(subtotalItems + subtotalLogistica);
   const taxRateSeleccionada = taxRates.find((t) => t.id === form.taxRateId);
   const impuestoValor = round2(subtotal * (taxRateSeleccionada?.rate ?? 0));
@@ -236,6 +361,31 @@ export function CotizacionesPage() {
   async function handleDownloadFromForm() {
     const clienteSeleccionado = clientes.find((c) => c.id === form.clienteId);
     const vendedorSeleccionado = vendedores.find((v) => v.id === form.vendedorId);
+    // Una página por opción (propuesta 004): totales de cada una con el mismo
+    // impuesto.
+    const tasa = taxRateSeleccionada?.rate ?? 0;
+    const opcionesPdf = Array.from({ length: totalOpciones }, (_, i) => {
+      const o = opcionDeForm(form, i);
+      const si = sumaLineas(o.items);
+      const sl = sumaLineas(o.logistica);
+      const st = round2(si + sl);
+      const iv = round2(st * tasa);
+      return {
+        nombre: o.nombre || `Opción ${i + 1}`,
+        items: o.items,
+        logistica: o.logistica,
+        totales: {
+          subtotalItems: si,
+          subtotalLogistica: sl,
+          subtotal: st,
+          impuestoValor: iv,
+          impuestoPorcentaje: tasa,
+          total: round2(st + iv),
+        },
+        icono: o.icono,
+        descripcion: o.descripcion,
+      };
+    });
     await generateCotizacionPDF({
       fecha: form.fecha,
       asunto: form.asunto || 'Cotización',
@@ -244,19 +394,13 @@ export function CotizacionesPage() {
       clienteNombre: clienteSeleccionado?.name || 'cliente',
       items: form.items,
       logistica: form.logistica,
-      totales: {
-        subtotalItems,
-        subtotalLogistica,
-        subtotal,
-        impuestoValor,
-        impuestoPorcentaje: taxRateSeleccionada?.rate ?? 0,
-        total,
-      },
+      totales: opcionesPdf[0].totales,
       condicionesComerciales: form.condicionesComerciales,
       vendedorNombre: vendedorSeleccionado?.name || '',
       taxRateNombre: taxRateSeleccionada?.name ?? null,
       icono: form.icono,
       descripcion: form.descripcion,
+      opciones: opcionesPdf,
     });
   }
 
@@ -277,6 +421,7 @@ export function CotizacionesPage() {
         taxRateNombre: cotizacion.taxRateNombre,
         icono: cotizacion.icono,
         descripcion: cotizacion.descripcion,
+        opciones: cotizacion.opciones,
       });
     } finally {
       setDownloadingId(null);
@@ -379,17 +524,91 @@ export function CotizacionesPage() {
             </div>
 
             <div className="rounded-lg border bg-white p-4">
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                {Array.from({ length: totalOpciones }, (_, i) => {
+                  const o = opcionDeForm(form, i);
+                  return (
+                    <button
+                      key={i}
+                      onClick={() => setActiva(i)}
+                      className={`rounded-full border px-3 py-1 text-sm ${
+                        i === idxActiva
+                          ? 'border-orange-600 bg-orange-50 font-medium text-orange-700'
+                          : 'border-neutral-300 text-neutral-600 hover:bg-neutral-50'
+                      }`}
+                    >
+                      {o.nombre || `Opción ${i + 1}`}
+                      {totalOpciones > 1 && form.opcionPrincipal === i + 1 ? ' ★' : ''}
+                    </button>
+                  );
+                })}
+                {totalOpciones < COTIZACION_MAX_OPCIONES && (
+                  <button
+                    onClick={() => agregarOpcion(false)}
+                    className="text-sm text-orange-600 hover:underline"
+                  >
+                    + Agregar opción
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-3">
+                <div className="sm:col-span-2">
+                  <Field label={`Nombre de la opción ${idxActiva + 1} (opcional)`}>
+                    <input
+                      value={opcion.nombre}
+                      onChange={(e) => setForm(conOpcion(form, idxActiva, { nombre: e.target.value }))}
+                      className={inputClass}
+                      placeholder={`Opción ${idxActiva + 1}`}
+                    />
+                  </Field>
+                </div>
+                <div className="flex gap-3 pb-2 text-sm">
+                  <button
+                    onClick={() => agregarOpcion(true)}
+                    disabled={totalOpciones >= COTIZACION_MAX_OPCIONES}
+                    className="text-orange-600 hover:underline disabled:opacity-40"
+                  >
+                    Duplicar
+                  </button>
+                  {totalOpciones > 1 && (
+                    <button onClick={quitarOpcion} className="text-red-600 hover:underline">
+                      Quitar
+                    </button>
+                  )}
+                </div>
+              </div>
+              {totalOpciones > 1 && (
+                <label className="mt-2 flex items-center gap-2 text-xs text-neutral-500">
+                  <input
+                    type="checkbox"
+                    checked={form.opcionPrincipal === idxActiva + 1}
+                    onChange={() => setForm({ ...form, opcionPrincipal: idxActiva + 1 })}
+                  />
+                  Es la opción principal (★): su valor es el que cuenta en el CRM mientras el negocio
+                  está "Cotizado".
+                </label>
+              )}
+              <p className="mt-2 text-xs text-neutral-400">
+                Hasta {COTIZACION_MAX_OPCIONES} opciones para el mismo evento; el PDF las trae todas
+                en un solo archivo (una página por opción). Cliente, vendedor, fecha, lugar,
+                invitados, impuesto y condiciones son comunes.
+              </p>
+            </div>
+
+            <div className="rounded-lg border bg-white p-4">
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-medium text-neutral-700">Ítems del menú</h2>
+                <h2 className="text-sm font-medium text-neutral-700">
+                  Ítems del menú{totalOpciones > 1 ? ` — ${opcion.nombre || `Opción ${idxActiva + 1}`}` : ''}
+                </h2>
                 <button
-                  onClick={() => applyItems([...form.items, emptyLinea()])}
+                  onClick={() => applyItems([...opcion.items, emptyLinea()])}
                   className="text-sm text-orange-600 hover:underline"
                 >
                   + Agregar ítem
                 </button>
               </div>
               <div className="space-y-2">
-                {form.items.map((item, index) => {
+                {opcion.items.map((item, index) => {
                   const opcionSeleccionada = opcionDelItem(item, opcionesMenu);
                   return (
                   <div key={index} className="grid grid-cols-12 items-end gap-2">
@@ -442,8 +661,8 @@ export function CotizacionesPage() {
                     </div>
                     <div className="col-span-1 text-right">
                       <button
-                        onClick={() => applyItems(form.items.filter((_, i) => i !== index))}
-                        disabled={form.items.length === 1}
+                        onClick={() => applyItems(opcion.items.filter((_, i) => i !== index))}
+                        disabled={opcion.items.length === 1}
                         className="text-neutral-400 hover:text-red-600 disabled:opacity-30"
                       >
                         ✕
@@ -463,20 +682,22 @@ export function CotizacionesPage() {
                 <h2 className="text-sm font-medium text-neutral-700">Logística</h2>
                 <button
                   onClick={() =>
-                    setForm({ ...form, logistica: [...form.logistica, emptyLinea()] })
+                    setForm(
+                      conOpcion(form, idxActiva, { logistica: [...opcion.logistica, emptyLinea()] }),
+                    )
                   }
                   className="text-sm text-orange-600 hover:underline"
                 >
                   + Agregar ítem
                 </button>
               </div>
-              {form.logistica.length === 0 && (
+              {opcion.logistica.length === 0 && (
                 <p className="text-sm text-neutral-400">
                   Sin ítems de logística (cocinero, transporte, meseros…).
                 </p>
               )}
               <div className="space-y-2">
-                {form.logistica.map((item, index) => (
+                {opcion.logistica.map((item, index) => (
                   <div key={index} className="grid grid-cols-12 items-end gap-2">
                     <div className="col-span-6">
                       <input
@@ -513,10 +734,11 @@ export function CotizacionesPage() {
                     <div className="col-span-1 text-right">
                       <button
                         onClick={() =>
-                          setForm({
-                            ...form,
-                            logistica: form.logistica.filter((_, i) => i !== index),
-                          })
+                          setForm(
+                            conOpcion(form, idxActiva, {
+                              logistica: opcion.logistica.filter((_, i) => i !== index),
+                            }),
+                          )
                         }
                         className="text-neutral-400 hover:text-red-600"
                       >
@@ -526,7 +748,7 @@ export function CotizacionesPage() {
                   </div>
                 ))}
               </div>
-              {form.logistica.length > 0 && (
+              {opcion.logistica.length > 0 && (
                 <p className="mt-3 text-right text-sm font-medium text-neutral-700">
                   Sub-total: {formatCOP(subtotalLogistica)}
                 </p>
@@ -538,8 +760,12 @@ export function CotizacionesPage() {
                 <h2 className="text-sm font-medium text-neutral-700">Descripción</h2>
                 <button
                   onClick={() => {
-                    setDescripcionEditada(false);
-                    setForm({ ...form, descripcion: componerDescripcion(form.items, opcionesMenu) });
+                    setDescEditadas(descEditadas.map((v, i) => (i === idxActiva ? false : v)));
+                    setForm(
+                      conOpcion(form, idxActiva, {
+                        descripcion: componerDescripcion(opcion.items, opcionesMenu),
+                      }),
+                    );
                   }}
                   className="text-xs text-orange-600 hover:underline"
                 >
@@ -551,10 +777,10 @@ export function CotizacionesPage() {
                 puedes editarla.
               </p>
               <textarea
-                value={form.descripcion}
+                value={opcion.descripcion}
                 onChange={(e) => {
-                  setDescripcionEditada(true);
-                  setForm({ ...form, descripcion: e.target.value });
+                  setDescEditadas(descEditadas.map((v, i) => (i === idxActiva ? true : v)));
+                  setForm(conOpcion(form, idxActiva, { descripcion: e.target.value }));
                 }}
                 rows={4}
                 className={inputClass}
@@ -593,14 +819,15 @@ export function CotizacionesPage() {
                     ))}
                   </select>
                 </Field>
-                <Field label="Ilustración">
+                <Field label={totalOpciones > 1 ? 'Ilustración (de esta opción)' : 'Ilustración'}>
                   <select
-                    value={form.icono ?? ''}
+                    value={opcion.icono ?? ''}
                     onChange={(e) =>
-                      setForm({
-                        ...form,
-                        icono: (e.target.value || null) as CotizacionIcono | null,
-                      })
+                      setForm(
+                        conOpcion(form, idxActiva, {
+                          icono: (e.target.value || null) as CotizacionIcono | null,
+                        }),
+                      )
                     }
                     className={inputClass}
                   >
@@ -630,7 +857,9 @@ export function CotizacionesPage() {
             </div>
 
             <div className="rounded-lg border bg-white p-4">
-              <h2 className="mb-3 text-sm font-medium text-neutral-700">Totales</h2>
+              <h2 className="mb-3 text-sm font-medium text-neutral-700">
+                Totales{totalOpciones > 1 ? ` — ${opcion.nombre || `Opción ${idxActiva + 1}`}` : ''}
+              </h2>
               <div className="space-y-1 text-sm">
                 <div className="flex justify-between">
                   <span className="text-neutral-500">Subtotal</span>
@@ -647,6 +876,25 @@ export function CotizacionesPage() {
                   <span>{formatCOP(total)}</span>
                 </div>
               </div>
+              {totalOpciones > 1 && (
+                <div className="mt-3 space-y-1 border-t pt-2 text-xs text-neutral-500">
+                  <p className="font-medium text-neutral-600">Todas las opciones (con impuesto)</p>
+                  {Array.from({ length: totalOpciones }, (_, i) => {
+                    const o = opcionDeForm(form, i);
+                    const st = round2(sumaLineas(o.items) + sumaLineas(o.logistica));
+                    const tot = round2(st + round2(st * (taxRateSeleccionada?.rate ?? 0)));
+                    return (
+                      <div key={i} className="flex justify-between">
+                        <span>
+                          {o.nombre || `Opción ${i + 1}`}
+                          {form.opcionPrincipal === i + 1 ? ' ★' : ''}
+                        </span>
+                        <span>{formatCOP(tot)}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {formError && (
@@ -745,7 +993,14 @@ export function CotizacionesPage() {
                   <td className="px-4 py-2">{c.clienteNombre}</td>
                   <td className="px-4 py-2">{c.asunto}</td>
                   <td className="px-4 py-2">{c.vendedorNombre}</td>
-                  <td className="px-4 py-2 font-medium">{formatCOP(c.totales.total)}</td>
+                  <td className="px-4 py-2 font-medium">
+                    {formatCOP((c.opciones[c.opcionPrincipal - 1] ?? c.opciones[0]).totales.total)}
+                    {c.opciones.length > 1 && (
+                      <span className="ml-1 text-xs font-normal text-neutral-400">
+                        ({c.opciones.length} opciones)
+                      </span>
+                    )}
+                  </td>
                   <td className="space-x-3 px-4 py-2 text-right">
                     <button onClick={() => openEditar(c)} className="text-orange-600 hover:underline">
                       Editar

@@ -62,13 +62,14 @@ export function CotizacionDetalleModal({
         taxRateNombre: cotizacion.taxRateNombre,
         icono: cotizacion.icono,
         descripcion: cotizacion.descripcion,
+        opciones: cotizacion.opciones,
       });
     } finally {
       setDownloading(false);
     }
   }
 
-  const t = cotizacion.totales;
+  const varias = cotizacion.opciones.length > 1;
 
   return (
     <Modal title="Cotización del negocio" onClose={onClose}>
@@ -82,30 +83,45 @@ export function CotizacionDetalleModal({
           <p><span className="text-neutral-400">Vendedor: </span>{cotizacion.vendedorNombre}</p>
         </div>
 
-        <LineasTabla titulo="Ítems del menú" lineas={cotizacion.items} />
-        <LineasTabla titulo="Logística" lineas={cotizacion.logistica} />
+        {cotizacion.opciones.map((o) => {
+          const t = o.totales;
+          return (
+            <div key={o.numero} className="space-y-3 rounded-md border border-neutral-200 p-3">
+              {varias && (
+                <h3 className="text-sm font-semibold text-neutral-800">
+                  Opción {o.numero} — {o.nombre}
+                  {cotizacion.opcionPrincipal === o.numero ? ' ★ (principal en el CRM)' : ''}
+                </h3>
+              )}
+              <LineasTabla titulo="Ítems del menú" lineas={o.items} />
+              <LineasTabla titulo="Logística" lineas={o.logistica} />
 
-        <div className="space-y-1 border-t pt-2 text-xs">
-          <div className="flex justify-between">
-            <span className="text-neutral-500">Subtotal</span>
-            <span>{formatCOP(t.subtotal)}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-neutral-500">{cotizacion.taxRateNombre ?? 'Impuesto'}</span>
-            <span>{formatCOP(t.impuestoValor)}</span>
-          </div>
-          <div className="flex justify-between font-semibold text-neutral-900">
-            <span>Total</span>
-            <span>{formatCOP(t.total)}</span>
-          </div>
-        </div>
+              <div className="space-y-1 border-t pt-2 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-neutral-500">Subtotal</span>
+                  <span>{formatCOP(t.subtotal)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-neutral-500">{cotizacion.taxRateNombre ?? 'Impuesto'}</span>
+                  <span>{formatCOP(t.impuestoValor)}</span>
+                </div>
+                <div className="flex justify-between font-semibold text-neutral-900">
+                  <span>Total</span>
+                  <span>{formatCOP(t.total)}</span>
+                </div>
+              </div>
 
-        {cotizacion.descripcion && (
-          <div>
-            <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">Descripción</h3>
-            <p className="whitespace-pre-line text-xs text-neutral-700">{cotizacion.descripcion}</p>
-          </div>
-        )}
+              {o.descripcion && (
+                <div>
+                  <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                    Descripción
+                  </h4>
+                  <p className="whitespace-pre-line text-xs text-neutral-700">{o.descripcion}</p>
+                </div>
+              )}
+            </div>
+          );
+        })}
         {cotizacion.condicionesComerciales && (
           <div>
             <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">
