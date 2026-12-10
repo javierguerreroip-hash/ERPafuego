@@ -20,6 +20,7 @@ Son decisiones de negocio; sin ellas el plano deja cosas "por confirmar".
 | B3 | Ventas vs CRM no cuadran | [propuesta 001](propuestas/001-todo-negocio-nace-de-una-cotizacion.md) | **Aprobada.** Entregas 1-2 publicadas; entrega 3 construida (pendiente de verificar); falta la 4 |
 | B5 | Cómo modificar una cotización ya vendida con trazabilidad | [propuesta 003](propuestas/003-modificar-cotizacion-vendida.md) | **Propuesta escrita; esperando 6 decisiones del dueño** |
 | B6 | Cotización con hasta 5 opciones en un solo archivo | [propuesta 004](propuestas/004-cotizacion-con-varias-opciones.md) | **Aprobada 2026-12-06.** Etapas 1 y 2 publicadas y verificadas; etapa 3 construida (pendiente de verificar). Se construyó antes que la 003 |
+| B7 | Registrar compras desde la factura electrónica (XML) | [propuesta 005](propuestas/005-compras-desde-factura-electronica.md) | **Propuesta escrita 2026-12-10; esperando aprobación y 6 decisiones del dueño** |
 | B4 | Error al guardar cotización | — | **RESUELTA 2026-11-23:** el dueño confirmó que ya guarda sin problema |
 
 ## Etapa C · Criterios de aceptación → pruebas automáticas — SIGUIENTE
