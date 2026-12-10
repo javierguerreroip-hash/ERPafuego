@@ -289,15 +289,26 @@ describe('leerPesoDelNombre', () => {
   });
 
   it('sin peso en el nombre no inventa uno', () => {
-    expect(leerPesoDelNombre('Costilla')).toEqual({ kgPorUnidad: null, ambiguo: false });
+    expect(leerPesoDelNombre('Costilla')).toEqual({
+      kgPorUnidad: null,
+      unidadesPorEmpaque: null,
+      ambiguo: false,
+    });
   });
 
-  it('varios pesos o un empaque ("X25 LIB X500 GR") es ambiguo: se pregunta', () => {
+  it('varios pesos ("X25 LIB X500 GR") es ambiguo: se pregunta', () => {
     expect(leerPesoDelNombre('ARROZ DOÑA PEPA X25 LIB X500 GR')).toEqual({
       kgPorUnidad: null,
+      unidadesPorEmpaque: null,
       ambiguo: true,
     });
-    expect(leerPesoDelNombre('PAPA MARGARITA NATURA 12UND x 25gr').ambiguo).toBe(true);
+  });
+
+  it('"12UND x 25gr" son 12 unidades de 25 g: empaque de 12 y 0,3 kg por unidad de la factura', () => {
+    const r = leerPesoDelNombre('PAPA MARGARITA NATURA 12UND x 25gr');
+    expect(r.unidadesPorEmpaque).toBe(12);
+    expect(r.kgPorUnidad).toBeCloseTo(0.3, 6);
+    expect(r.ambiguo).toBe(false);
   });
 });
 
@@ -406,6 +417,32 @@ describe('convertirLinea — la unidad del artículo manda y el valor de la lín
     });
     expect(baguette.cantidad).toBe(6);
     expect(baguette.precioUnitario).toBe(5750);
+  });
+
+  it('Papa Margarita "12UND x 25gr": 1 und de la factura por $25.050 son 12 unidades → $2.087,50 cada una', () => {
+    const porUnidad = convertirLinea({
+      costoLinea: 25050,
+      cantidadFactura: 1,
+      codigoUnidadFactura: 'NIU',
+      descripcion: 'PAPA MARGARITA NATURA 12UND x 25gr',
+      unidadArticulo: 'Und',
+      ultimoPrecio: 0,
+    });
+    expect(porUnidad.cantidad).toBe(12);
+    expect(porUnidad.precioUnitario).toBe(2087.5);
+    expect(porUnidad.requiereConfirmacion).toBe(false);
+
+    // Si el artículo estuviera en kg: 12 × 25 g = 0,3 kg a $83.500/kg.
+    const porKg = convertirLinea({
+      costoLinea: 25050,
+      cantidadFactura: 1,
+      codigoUnidadFactura: 'NIU',
+      descripcion: 'PAPA MARGARITA NATURA 12UND x 25gr',
+      unidadArticulo: 'kg',
+      ultimoPrecio: 0,
+    });
+    expect(porKg.cantidad).toBe(0.3);
+    expect(porKg.precioUnitario).toBe(83500);
   });
 
   it('entero sin peso en un artículo en kg: pide confirmar; en peso para un artículo por unidad: también', () => {

@@ -52,7 +52,7 @@ No se guarda nada sin tu confirmación. Más adelante, cuando el sistema demuest
 - Casos:
   - Artículo en kg y la factura en kg → directo.
   - Artículo en kg y la factura en unidades con el peso en el nombre → cantidad = unidades × peso (con g, kg y lb convertidos a kg).
-  - Artículo en unidad y la factura en unidades → directo (el peso del nombre no se usa).
+  - Artículo en unidad y la factura en unidades → directo (el peso del nombre no se usa). **Excepción (2026-12-10):** si el nombre dice el empaque ("PAPA MARGARITA 12UND x 25gr"), cada unidad de la factura son 12 unidades: $25.050 → 12 und a $2.087,50.
   - Peso dudoso o ausente (ej. "X25 LIB X500 GR": ¿25 bolsas de 500 g o 25 libras?) → el borrador **pregunta una vez** y guarda la equivalencia.
 - **Ejemplos con las facturas reales:** hamburguesa 35 und × 150 g = 5,25 kg → **$40.000/kg**; arroz Doña Pepa, 2 bultos de 25 × 500 g = 25 kg → **$4.600/kg** (se confirma); tortilla y baguette (panes) → por unidad: $7.350 y $5.750; colombina AVSA 22,45 kg con 25 % de descuento → **$19.950/kg**.
 

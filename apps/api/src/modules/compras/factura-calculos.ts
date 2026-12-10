@@ -65,14 +65,22 @@ function numeroDePeso(s: string): number {
 }
 
 export interface PesoDelNombre {
-  // kg por cada unidad de la factura; null si el nombre no dice el peso.
+  // kg por cada unidad de la factura (empaque completo); null si el nombre
+  // no dice el peso.
   kgPorUnidad: number | null;
-  // true si el nombre trae varios pesos o un empaque ("X25 LIB X500 GR",
-  // "12UND x 25gr"): hay que preguntar en lugar de adivinar.
+  // Cuántas unidades trae cada unidad de la factura cuando el nombre lo dice
+  // ("12UND x 25gr" → 12); null si no dice.
+  unidadesPorEmpaque: number | null;
+  // true si el nombre trae varios pesos ("X25 LIB X500 GR"): hay que
+  // preguntar en lugar de adivinar.
   ambiguo: boolean;
 }
 
-/** Lee el peso por unidad que viene escrito en la descripción ("150 GR", "1.4kg"). */
+/**
+ * Lee el empaque y el peso escritos en la descripción ("150 GR", "1.4kg",
+ * "12UND x 25gr"). "12UND x 25gr" son 12 unidades de 25 g: 0,3 kg por cada
+ * unidad de la factura.
+ */
 export function leerPesoDelNombre(descripcion: string): PesoDelNombre {
   const t = normalizarTexto(descripcion);
   const re = /(\d+(?:[.,]\d+)*)\s*(kilogramos|kilos|kilo|kgs|kg|gramos|grs|gr|g|libras|libra|lbs|lb|lib)\b/g;
@@ -86,10 +94,14 @@ export function leerPesoDelNombre(descripcion: string): PesoDelNombre {
     else if (u.startsWith('l')) pesos.push(valor * KG_POR_LIBRA);
     else pesos.push(valor / 1000);
   }
-  const hayEmpaque = /\b\d+\s*(und|unds|unid|unidades|uds|ud|u)\b/.test(t);
-  if (pesos.length === 0) return { kgPorUnidad: null, ambiguo: false };
-  if (pesos.length > 1 || hayEmpaque) return { kgPorUnidad: null, ambiguo: true };
-  return { kgPorUnidad: pesos[0], ambiguo: false };
+  const empaqueTexto = /\b(\d+)\s*(und|unds|unid|unidades|uds|ud)\b/.exec(t);
+  const empaque = empaqueTexto ? parseInt(empaqueTexto[1], 10) : 0;
+  const unidadesPorEmpaque = empaque > 1 ? empaque : null;
+
+  if (pesos.length === 0) return { kgPorUnidad: null, unidadesPorEmpaque, ambiguo: false };
+  if (pesos.length > 1) return { kgPorUnidad: null, unidadesPorEmpaque, ambiguo: true };
+  const kg = unidadesPorEmpaque ? pesos[0] * unidadesPorEmpaque : pesos[0];
+  return { kgPorUnidad: kg, unidadesPorEmpaque, ambiguo: false };
 }
 
 function redondear(v: number, decimales: number): number {
@@ -135,6 +147,12 @@ export function convertirLinea(e: ConversionEntrada): ConversionLinea {
       alertas.push(
         `La factura trae esta línea en peso pero el artículo se maneja por ${e.unidadArticulo}: indica la cantidad en unidades.`,
       );
+    } else if (peso.unidadesPorEmpaque !== null) {
+      // "12UND": cada unidad de la factura es un empaque de 12 unidades.
+      cantidad = e.cantidadFactura * peso.unidadesPorEmpaque;
+      alertas.push(
+        `Convertido a unidades usando el empaque del nombre: ${e.cantidadFactura} × ${peso.unidadesPorEmpaque} und.`,
+      );
     } else {
       cantidad = e.cantidadFactura;
     }
@@ -152,7 +170,7 @@ export function convertirLinea(e: ConversionEntrada): ConversionLinea {
       );
     } else if (peso.ambiguo) {
       confirmar = true;
-      alertas.push('El nombre trae varios pesos o un empaque: confirma cuántos kg son en total.');
+      alertas.push('El nombre trae varios pesos: confirma cuántos kg son en total.');
     } else if (!Number.isInteger(e.cantidadFactura)) {
       cantidad = e.cantidadFactura;
       alertas.push(
