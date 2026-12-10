@@ -1,5 +1,10 @@
 import jsPDF from 'jspdf';
-import type { CotizacionIcono, CotizacionLineaInput, CotizacionTotales } from '@erp-afuego/shared';
+import type {
+  CotizacionDTO,
+  CotizacionIcono,
+  CotizacionLineaInput,
+  CotizacionTotales,
+} from '@erp-afuego/shared';
 import { formatCOP } from './format';
 
 // Genera el PDF de una cotización con el mismo diseño de la plantilla de
@@ -26,6 +31,8 @@ export interface CotizacionPdfData {
   descripcion?: string;
   // Nombre de la opción de la página (solo cuando hay varias opciones).
   nombreOpcion?: string;
+  // Texto que se agrega al nombre del archivo (ej. "_opcion-elegida").
+  sufijoArchivo?: string;
   // Propuesta 004: varias opciones de la misma cotización, en un solo archivo
   // (una página por opción). Si viene con 2 o más, cada página usa los
   // items/logística/totales/ilustración/descripción de su opción; si no, el PDF
@@ -368,6 +375,44 @@ export async function generateCotizacionPDF(data: CotizacionPdfData): Promise<vo
     await dibujarPagina(doc, data, null);
   }
 
-  const nombreArchivo = `cotizacion_${data.clienteNombre.replace(/\s+/g, '_')}_${data.fecha}.pdf`;
+  const nombreArchivo = `cotizacion_${data.clienteNombre.replace(/\s+/g, '_')}_${data.fecha}${data.sufijoArchivo ?? ''}.pdf`;
   doc.save(nombreArchivo);
+}
+
+// PDF de una cotización guardada. `soloElegida` = solo la opción que aceptó el
+// cliente (una página, como un documento de una sola opción); si no, el archivo
+// completo con todas las opciones (propuesta 004).
+export async function generarPdfCotizacion(c: CotizacionDTO, soloElegida = false): Promise<void> {
+  const base = {
+    fecha: c.fecha.slice(0, 10),
+    asunto: c.asunto,
+    lugar: c.lugar,
+    numeroPersonas: c.numeroPersonas,
+    clienteNombre: c.clienteNombre,
+    condicionesComerciales: c.condicionesComerciales,
+    vendedorNombre: c.vendedorNombre,
+    taxRateNombre: c.taxRateNombre,
+  };
+  const elegida = soloElegida && c.opcionElegida ? c.opciones[c.opcionElegida - 1] : undefined;
+  if (elegida) {
+    await generateCotizacionPDF({
+      ...base,
+      items: elegida.items,
+      logistica: elegida.logistica,
+      totales: elegida.totales,
+      icono: elegida.icono,
+      descripcion: elegida.descripcion,
+      sufijoArchivo: '_opcion-elegida',
+    });
+    return;
+  }
+  await generateCotizacionPDF({
+    ...base,
+    items: c.items,
+    logistica: c.logistica,
+    totales: c.totales,
+    icono: c.icono,
+    descripcion: c.descripcion,
+    opciones: c.opciones,
+  });
 }

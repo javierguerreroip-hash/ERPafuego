@@ -34,11 +34,15 @@ export function GanarNegocioModal({
   // menú reconocible, se gana SIN preguntar nada (todo sale de la cotización).
   // El formulario manual queda solo de respaldo (negocios históricos).
   const normalizar = (t: string) => t.trim().toLowerCase();
-  const puedeDirecto =
-    cotizacion !== null &&
-    cotizacion.items.some(
-      (i) => i.opcionMenuId || opcionesMenu.some((o) => normalizar(o.name) === normalizar(i.descripcion)),
-    );
+  const opcionesCot = cotizacion?.opciones ?? [];
+  const puedeDirecto = opcionesCot.some((o) =>
+    o.items.some(
+      (i) => i.opcionMenuId || opcionesMenu.some((m) => normalizar(m.name) === normalizar(i.descripcion)),
+    ),
+  );
+  const variasOpciones = opcionesCot.length > 1;
+  // Con varias opciones (propuesta 004) hay UNA pregunta: cuál aceptó el cliente.
+  const [elegida, setElegida] = useState(cotizacion?.opcionPrincipal ?? 1);
   const [manual, setManual] = useState(!puedeDirecto);
   const [opcionMenuId, setOpcionMenuId] = useState('');
   const [numeroPersonas, setNumeroPersonas] = useState('');
@@ -50,7 +54,11 @@ export function GanarNegocioModal({
     setError(null);
     setSubmitting(true);
     try {
-      await apiFetch(`/negocios/${negocio.id}/ganar`, { method: 'PATCH', body: {}, token });
+      await apiFetch(`/negocios/${negocio.id}/ganar`, {
+        method: 'PATCH',
+        body: variasOpciones ? { opcionElegida: elegida } : {},
+        token,
+      });
       onGanado();
       onClose();
     } catch (err) {
@@ -93,9 +101,11 @@ export function GanarNegocioModal({
   }
 
   if (!manual && cotizacion) {
-    const lineas = cotizacion.items.filter(
+    const opcionSel = opcionesCot[elegida - 1] ?? opcionesCot[0];
+    const lineas = opcionSel.items.filter(
       (i) => i.opcionMenuId || opcionesMenu.some((o) => normalizar(o.name) === normalizar(i.descripcion)),
     );
+    const valorMostrado = variasOpciones ? opcionSel.totales.subtotal : negocio.valorAntesImpuestos;
     return (
       <Modal title={`Ganar negocio — ${negocio.clienteNombre}`} onClose={onClose}>
         <div className="space-y-3 text-sm">
@@ -103,11 +113,34 @@ export function GanarNegocioModal({
             Todo sale de la cotización: no hay que escribir nada. Se creará la venta y el registro
             en la Agenda.
           </p>
+          {variasOpciones && (
+            <div className="space-y-1 rounded-md border border-orange-200 bg-orange-50 p-3">
+              <p className="text-xs font-medium text-orange-800">¿Cuál opción aceptó el cliente?</p>
+              {opcionesCot.map((o) => (
+                <label key={o.numero} className="flex items-center gap-2 text-xs text-neutral-700">
+                  <input
+                    type="radio"
+                    name="opcion-elegida"
+                    checked={elegida === o.numero}
+                    onChange={() => setElegida(o.numero)}
+                  />
+                  <span className="flex-1">
+                    {o.nombre}
+                    {cotizacion?.opcionPrincipal === o.numero ? ' ★' : ''}
+                  </span>
+                  <span className="font-medium">{formatCOP(o.totales.subtotal)}</span>
+                </label>
+              ))}
+              <p className="text-[11px] text-neutral-500">
+                La venta y la agenda se arman con la opción elegida; las demás quedan como historial.
+              </p>
+            </div>
+          )}
           <div className="space-y-1 rounded-md bg-neutral-50 p-3 text-xs">
             <p><span className="text-neutral-400">Fecha del evento (fecha de la venta): </span>{formatDateOnly(negocio.fechaEvento)}</p>
-            <p><span className="text-neutral-400">Valor antes de impuestos: </span>{formatCOP(negocio.valorAntesImpuestos)}</p>
-            <p><span className="text-neutral-400">Impuesto: </span>{cotizacion.taxRateNombre ?? 'Sin impuesto'}</p>
-            <p><span className="text-neutral-400">Invitados: </span>{cotizacion.numeroPersonas}</p>
+            <p><span className="text-neutral-400">Valor antes de impuestos: </span>{formatCOP(valorMostrado)}</p>
+            <p><span className="text-neutral-400">Impuesto: </span>{cotizacion?.taxRateNombre ?? 'Sin impuesto'}</p>
+            <p><span className="text-neutral-400">Invitados: </span>{cotizacion?.numeroPersonas}</p>
             <p><span className="text-neutral-400">Vendedor: </span>{negocio.vendedorNombre}</p>
             <div>
               <span className="text-neutral-400">Opciones de menú:</span>

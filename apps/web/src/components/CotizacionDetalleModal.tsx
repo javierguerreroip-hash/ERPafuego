@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { CotizacionDTO, CotizacionLineaInput } from '@erp-afuego/shared';
 import { Modal } from './Modal';
-import { generateCotizacionPDF } from '../lib/cotizacion-pdf';
+import { generarPdfCotizacion } from '../lib/cotizacion-pdf';
 import { formatCOP, formatDateOnly } from '../lib/format';
 
 // Detalle de solo lectura de la cotización de la que nació un negocio del
@@ -45,25 +45,10 @@ export function CotizacionDetalleModal({
 }) {
   const [downloading, setDownloading] = useState(false);
 
-  async function handleDownload() {
+  async function handleDownload(soloElegida = false) {
     setDownloading(true);
     try {
-      await generateCotizacionPDF({
-        fecha: cotizacion.fecha.slice(0, 10),
-        asunto: cotizacion.asunto,
-        lugar: cotizacion.lugar,
-        numeroPersonas: cotizacion.numeroPersonas,
-        clienteNombre: cotizacion.clienteNombre,
-        items: cotizacion.items,
-        logistica: cotizacion.logistica,
-        totales: cotizacion.totales,
-        condicionesComerciales: cotizacion.condicionesComerciales,
-        vendedorNombre: cotizacion.vendedorNombre,
-        taxRateNombre: cotizacion.taxRateNombre,
-        icono: cotizacion.icono,
-        descripcion: cotizacion.descripcion,
-        opciones: cotizacion.opciones,
-      });
+      await generarPdfCotizacion(cotizacion, soloElegida);
     } finally {
       setDownloading(false);
     }
@@ -90,7 +75,19 @@ export function CotizacionDetalleModal({
               {varias && (
                 <h3 className="text-sm font-semibold text-neutral-800">
                   Opción {o.numero} — {o.nombre}
-                  {cotizacion.opcionPrincipal === o.numero ? ' ★ (principal en el CRM)' : ''}
+                  {cotizacion.opcionElegida === null && cotizacion.opcionPrincipal === o.numero
+                    ? ' ★ (principal en el CRM)'
+                    : ''}
+                  {cotizacion.opcionElegida === o.numero && (
+                    <span className="ml-2 rounded bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
+                      Elegida
+                    </span>
+                  )}
+                  {cotizacion.opcionElegida !== null && cotizacion.opcionElegida !== o.numero && (
+                    <span className="ml-2 rounded bg-neutral-100 px-2 py-0.5 text-xs text-neutral-500">
+                      No elegida
+                    </span>
+                  )}
                 </h3>
               )}
               <LineasTabla titulo="Ítems del menú" lineas={o.items} />
@@ -135,12 +132,21 @@ export function CotizacionDetalleModal({
           <button onClick={onClose} className="rounded-md border px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-50">
             Cerrar
           </button>
+          {varias && cotizacion.opcionElegida !== null && (
+            <button
+              onClick={() => handleDownload(true)}
+              disabled={downloading}
+              className="rounded-md border border-orange-600 px-4 py-2 text-sm font-medium text-orange-600 hover:bg-orange-50 disabled:opacity-60"
+            >
+              PDF opción elegida
+            </button>
+          )}
           <button
-            onClick={handleDownload}
+            onClick={() => handleDownload(false)}
             disabled={downloading}
             className="rounded-md bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700 disabled:opacity-60"
           >
-            {downloading ? 'Generando…' : 'Descargar PDF'}
+            {downloading ? 'Generando…' : varias ? 'PDF completo' : 'Descargar PDF'}
           </button>
         </div>
       </div>

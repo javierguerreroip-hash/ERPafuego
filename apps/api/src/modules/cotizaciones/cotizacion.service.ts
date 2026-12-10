@@ -77,6 +77,7 @@ function serialize(cotizacion: CotizacionWithRelations) {
     nombreOpcion1: cotizacion.nombreOpcion1,
     alternativas,
     opcionPrincipal: cotizacion.opcionPrincipal,
+    opcionElegida: cotizacion.opcionElegida,
     opciones,
     registeredByName: cotizacion.registeredBy.name,
     createdAt: cotizacion.createdAt.toISOString(),
@@ -246,6 +247,16 @@ export async function updateCotizacion(id: string, input: CotizacionInput) {
     if (!taxRate) {
       throw new HttpError(404, 'Tarifa de impuesto no encontrada');
     }
+  }
+
+  // Una vez elegida la opción que aceptó el cliente, no se pueden quitar
+  // opciones (cambiaría la posición de la elegida).
+  const alternativasActuales = (existing.alternativas ?? []) as unknown as unknown[];
+  if (existing.opcionElegida !== null && input.alternativas.length < alternativasActuales.length) {
+    throw new HttpError(
+      409,
+      'Esta cotización ya tiene una opción elegida por el cliente: no se pueden quitar opciones.',
+    );
   }
 
   const etapa = existing.negocio?.etapa ?? null;

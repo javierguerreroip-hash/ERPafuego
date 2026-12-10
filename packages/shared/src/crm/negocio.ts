@@ -133,6 +133,9 @@ export const ganarNegocioSchema = z
     opcionMenuId: z.string().min(1, 'Selecciona una opción de menú').optional(),
     numeroPersonas: z.number().int().positive('El número de personas debe ser mayor a 0').optional(),
     taxRateId: z.string().nullable().optional(),
+    // Propuesta 004 · etapa 3: con varias opciones en la cotización, cuál aceptó
+    // el cliente (1 = Opción 1…).
+    opcionElegida: z.number().int().min(1).max(5).optional(),
   })
   .refine((d) => !d.opcionMenuId || d.numeroPersonas !== undefined, {
     message: 'El número de personas es requerido',

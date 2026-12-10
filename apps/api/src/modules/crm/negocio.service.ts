@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import {
   ETAPAS_NEGOCIO,
   type CotizacionItemInput,
+  type CotizacionLineaInput,
   type GanarNegocioInput,
   type NegocioGanadoUpdateInput,
   type NegocioInput,
@@ -10,6 +11,7 @@ import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../middleware/error.middleware.js';
 import { calcularValorDespuesImpuestos } from '../eventos/evento.calculations.js';
 import { opcionesOrdenadas } from '../eventos/evento-opciones.js';
+import { calcularTotalesCotizacion } from '../cotizaciones/cotizacion.calculations.js';
 import { calcularEficienciaComercial } from './negocio.calculations.js';
 
 function round2(value: number): number {
@@ -247,7 +249,7 @@ async function resolverOCrearCliente(
 // en varios ítems, se suman. Las cotizaciones anteriores no traen el
 // identificador de la opción: se reconoce por el nombre. Los ítems que no son
 // una opción de menú se ignoran. Devuelve null si no se reconoce ninguna.
-async function datosDeLaCotizacion(negocioId: string) {
+async function datosDeLaCotizacion(negocioId: string, opcionElegida?: number) {
   const cotizacion = await prisma.cotizacion.findUnique({ where: { negocioId } });
   if (!cotizacion) return null;
 
@@ -255,13 +257,22 @@ async function datosDeLaCotizacion(negocioId: string) {
   const idPorNombre = new Map(opciones.map((o) => [o.name.trim().toLowerCase(), o.id]));
   const idsValidos = new Set(opciones.map((o) => o.id));
 
-  // Con varias opciones (propuesta 004) se usa la PRINCIPAL; la etapa 3 hará que
-  // al ganar se elija cuál aceptó el cliente.
-  const alternativas = (cotizacion.alternativas ?? []) as unknown as { items: CotizacionItemInput[] }[];
-  const items =
-    cotizacion.opcionPrincipal > 1 && alternativas[cotizacion.opcionPrincipal - 2]
-      ? alternativas[cotizacion.opcionPrincipal - 2].items
-      : (cotizacion.items as unknown as CotizacionItemInput[]);
+  // Con varias opciones (propuesta 004) se usa la que aceptó el cliente; si no
+  // se indica, la PRINCIPAL.
+  const alternativas = (cotizacion.alternativas ?? []) as unknown as {
+    items: CotizacionItemInput[];
+    logistica?: CotizacionLineaInput[];
+  }[];
+  const totalOpciones = 1 + alternativas.length;
+  const numeroOpcion = opcionElegida ?? cotizacion.opcionPrincipal;
+  const alt = numeroOpcion > 1 ? alternativas[numeroOpcion - 2] : undefined;
+  if (numeroOpcion > 1 && !alt) {
+    throw new HttpError(422, 'La opción elegida no existe en la cotización.');
+  }
+  const items = alt ? alt.items : (cotizacion.items as unknown as CotizacionItemInput[]);
+  const logistica = alt
+    ? (alt.logistica ?? [])
+    : (cotizacion.logistica as unknown as CotizacionLineaInput[]);
   const cantidadPorOpcion = new Map<string, number>();
   for (const item of items) {
     const id =
@@ -274,6 +285,10 @@ async function datosDeLaCotizacion(negocioId: string) {
   if (cantidadPorOpcion.size === 0) return null;
 
   return {
+    totalOpciones,
+    numeroOpcion,
+    // Subtotal (antes de impuestos) de la opción: ítems + logística.
+    subtotal: calcularTotalesCotizacion(items, logistica, 0).subtotal,
     opciones: [...cantidadPorOpcion.entries()].map(([opcionMenuId, cantidad]) => ({
       opcionMenuId,
       numeroPersonas: Math.max(1, Math.round(cantidad)),
@@ -297,7 +312,13 @@ export async function ganarNegocio(id: string, input: GanarNegocioInput, registe
   // Sin preguntar nada: opciones de menú, personas e impuesto salen de la
   // cotización. Los datos del cuerpo de la petición son solo el respaldo para
   // negocios históricos sin cotización reconocible.
-  const deCotizacion = await datosDeLaCotizacion(id);
+  const deCotizacion = await datosDeLaCotizacion(id, input.opcionElegida);
+  const variasOpciones = deCotizacion !== null && deCotizacion.totalOpciones > 1;
+  if (variasOpciones && input.opcionElegida === undefined && !input.opcionMenuId) {
+    throw new HttpError(422, 'Esta cotización tiene varias opciones: elige cuál aceptó el cliente.');
+  }
+  // Con varias opciones, el valor de la venta es el de la opción elegida.
+  const valorBase = variasOpciones && deCotizacion ? deCotizacion.subtotal : Number(negocio.valorAntesImpuestos);
   const lineasOpciones = input.opcionMenuId
     ? [{ opcionMenuId: input.opcionMenuId, numeroPersonas: input.numeroPersonas ?? 1 }]
     : deCotizacion?.opciones;
@@ -332,7 +353,7 @@ export async function ganarNegocio(id: string, input: GanarNegocioInput, registe
       throw new HttpError(404, 'Opción de menú no encontrada');
     }
 
-    const valorAntesImpuestos = Number(negocio.valorAntesImpuestos);
+    const valorAntesImpuestos = valorBase;
     let valorDespuesImpuestos = valorAntesImpuestos;
     if (taxRateIdEvento) {
       const taxRate = await tx.taxRate.findUnique({ where: { id: taxRateIdEvento } });
@@ -374,9 +395,18 @@ export async function ganarNegocio(id: string, input: GanarNegocioInput, registe
       },
     });
 
+    // Con varias opciones, queda guardado cuál aceptó el cliente (las demás
+    // quedan como historial "No elegida").
+    if (variasOpciones && deCotizacion) {
+      await tx.cotizacion.updateMany({
+        where: { negocioId: id },
+        data: { opcionElegida: deCotizacion.numeroOpcion },
+      });
+    }
+
     return tx.negocio.update({
       where: { id },
-      data: { etapa: 'GANADO', eventoId: evento.id },
+      data: { etapa: 'GANADO', eventoId: evento.id, valorAntesImpuestos },
       include: includeRelations,
     });
   });

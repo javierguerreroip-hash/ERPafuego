@@ -709,6 +709,8 @@ model Cotizacion {
   nombreOpcion1          String      @default("")
   alternativas           Json        @default("[]")
   opcionPrincipal        Int         @default(1)
+  // Etapa 3: cuál opción aceptó el cliente al ganar el negocio (null = sin elegir).
+  opcionElegida          Int?
   negocioId              String?     @unique
   negocio                Negocio?    @relation(fields: [negocioId], references: [id])
   registeredById         String

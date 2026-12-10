@@ -381,7 +381,9 @@ export function CRMPage() {
                       <p className="text-xs text-neutral-400">Vendedor: {n.vendedorNombre}</p>
                       {(cotizacionPorNegocio.get(n.id)?.opciones.length ?? 0) > 1 && (
                         <p className="text-xs text-orange-600">
-                          {rangoOpciones(cotizacionPorNegocio.get(n.id))}
+                          {cotizacionPorNegocio.get(n.id)?.opcionElegida
+                            ? `Opción elegida: ${cotizacionPorNegocio.get(n.id)?.opcionElegida} de ${cotizacionPorNegocio.get(n.id)?.opciones.length}`
+                            : rangoOpciones(cotizacionPorNegocio.get(n.id))}
                         </p>
                       )}
                       {cotizacionPorNegocio.get(n.id) ? (

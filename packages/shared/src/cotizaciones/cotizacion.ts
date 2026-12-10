@@ -168,6 +168,9 @@ export interface CotizacionDTO {
   nombreOpcion1: string;
   alternativas: CotizacionAlternativaInput[];
   opcionPrincipal: number;
+  // Opción que aceptó el cliente al ganar el negocio (null = aún sin elegir o
+  // cotización de una sola opción).
+  opcionElegida: number | null;
   // TODAS las opciones normalizadas, en orden, con sus totales.
   opciones: CotizacionOpcionDTO[];
   negocioId: string | null;

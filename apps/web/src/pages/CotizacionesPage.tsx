@@ -19,7 +19,7 @@ import {
 } from '@erp-afuego/shared';
 import { apiFetch } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
-import { generateCotizacionPDF } from '../lib/cotizacion-pdf';
+import { generarPdfCotizacion, generateCotizacionPDF } from '../lib/cotizacion-pdf';
 import { Field, inputClass } from '../components/Field';
 import { formatCOP } from '../lib/format';
 
@@ -404,25 +404,10 @@ export function CotizacionesPage() {
     });
   }
 
-  async function handleDownloadSaved(cotizacion: CotizacionDTO) {
+  async function handleDownloadSaved(cotizacion: CotizacionDTO, soloElegida = false) {
     setDownloadingId(cotizacion.id);
     try {
-      await generateCotizacionPDF({
-        fecha: cotizacion.fecha.slice(0, 10),
-        asunto: cotizacion.asunto,
-        lugar: cotizacion.lugar,
-        numeroPersonas: cotizacion.numeroPersonas,
-        clienteNombre: cotizacion.clienteNombre,
-        items: cotizacion.items,
-        logistica: cotizacion.logistica,
-        totales: cotizacion.totales,
-        condicionesComerciales: cotizacion.condicionesComerciales,
-        vendedorNombre: cotizacion.vendedorNombre,
-        taxRateNombre: cotizacion.taxRateNombre,
-        icono: cotizacion.icono,
-        descripcion: cotizacion.descripcion,
-        opciones: cotizacion.opciones,
-      });
+      await generarPdfCotizacion(cotizacion, soloElegida);
     } finally {
       setDownloadingId(null);
     }
@@ -579,7 +564,7 @@ export function CotizacionesPage() {
                   >
                     Duplicar
                   </button>
-                  {totalOpciones > 1 && (
+                  {totalOpciones > 1 && !editing?.opcionElegida && (
                     <button onClick={quitarOpcion} className="text-red-600 hover:underline">
                       Quitar
                     </button>
@@ -1003,10 +988,14 @@ export function CotizacionesPage() {
                   <td className="px-4 py-2">{c.asunto}</td>
                   <td className="px-4 py-2">{c.vendedorNombre}</td>
                   <td className="px-4 py-2 font-medium">
-                    {formatCOP((c.opciones[c.opcionPrincipal - 1] ?? c.opciones[0]).totales.total)}
+                    {formatCOP(
+                      (c.opciones[(c.opcionElegida ?? c.opcionPrincipal) - 1] ?? c.opciones[0]).totales
+                        .total,
+                    )}
                     {c.opciones.length > 1 && (
                       <span className="ml-1 text-xs font-normal text-neutral-400">
-                        ({c.opciones.length} opciones)
+                        ({c.opciones.length} opciones
+                        {c.opcionElegida ? `, elegida la ${c.opcionElegida}` : ''})
                       </span>
                     )}
                   </td>
@@ -1021,6 +1010,15 @@ export function CotizacionesPage() {
                     >
                       {downloadingId === c.id ? 'Generando…' : 'Descargar PDF'}
                     </button>
+                    {c.opcionElegida !== null && c.opciones.length > 1 && (
+                      <button
+                        onClick={() => handleDownloadSaved(c, true)}
+                        disabled={downloadingId === c.id}
+                        className="text-orange-600 hover:underline disabled:opacity-60"
+                      >
+                        PDF opción elegida
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))
