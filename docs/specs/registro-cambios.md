@@ -10,6 +10,7 @@ Desde 2026-11-18, cada fila nueva debe enlazar a su ficha.
 
 | Fecha | Cambio | Hash |
 |---|---|---|
+| 2026-12-11 | Corrección: el ERP dejaba registrar dos veces la misma factura si el número se escribía distinto ("FE24364" vs "FE 24364"). Ahora la comparación ignora espacios, guiones y mayúsculas, tanto al guardar como en el aviso "ya registrada" de la carga de facturas. Ficha 02 | - |
 | 2026-12-11 | Propuesta 005 (etapa 2): al guardar una compra cargada de factura electrónica, el sistema recuerda por proveedor el artículo y la equivalencia de unidades, y guarda el archivo (zip/xml) como respaldo con "Ver archivo" en Compras. Tablas nuevas `factura_alias` y `factura_archivos`. Ficha 02 | - |
 | 2026-12-10 | Corrección de la propuesta 005: cuando el nombre de la factura dice el empaque ("12UND x 25gr"), la cantidad se multiplica por el empaque y el precio por unidad sale de dividir el costo de la línea. Ficha 02 | - |
 | 2026-12-10 | Propuesta 005 (etapa 1): en Compras, botón "Cargar factura (zip o xml)" que lee la factura electrónica de la DIAN y arma un borrador de compra para revisar (costo con impuesto, conversión de unidades, artículo sugerido, alertas). Ficha 02 | - |

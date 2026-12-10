@@ -2,7 +2,7 @@ import type { Prisma } from '@prisma/client';
 import type { CompraBatchInput } from '@erp-afuego/shared';
 import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../middleware/error.middleware.js';
-import { normalizarTexto } from './factura-calculos.js';
+import { normalizarNumeroFactura, normalizarTexto } from './factura-calculos.js';
 
 const includeRelations = {
   articulo: true,
@@ -77,13 +77,28 @@ export async function createCompraBatch(input: CompraBatchInput, registeredById:
   // independiente). Los varios ítems de ESTA factura (input.items) sí
   // comparten el mismo número entre sí — eso es correcto, es una sola
   // factura con varias líneas.
-  const facturaExistente = await prisma.compra.findFirst({
-    where: { proveedorId: input.proveedorId, facturaNumero: input.facturaNumero },
+  // La comparación ignora espacios, guiones y mayúsculas: "FE24364" y
+  // "FE 24364" son la misma factura (corregido 2026-12-11: antes se comparaba
+  // letra por letra y una factura se podía registrar dos veces).
+  const clave = normalizarNumeroFactura(input.facturaNumero);
+  const numerosDelProveedor = await prisma.compra.findMany({
+    where: { proveedorId: input.proveedorId },
+    select: { facturaNumero: true },
+    distinct: ['facturaNumero'],
   });
+  const facturaExistente = numerosDelProveedor.find((c) =>
+    clave
+      ? normalizarNumeroFactura(c.facturaNumero) === clave
+      : c.facturaNumero === input.facturaNumero,
+  );
   if (facturaExistente) {
+    const escritaComo =
+      facturaExistente.facturaNumero === input.facturaNumero
+        ? ''
+        : ` (escrita como "${facturaExistente.facturaNumero}")`;
     throw new HttpError(
       409,
-      `Ya existe una compra registrada con la factura "${input.facturaNumero}" para este proveedor.`,
+      `Ya existe una compra registrada con la factura "${input.facturaNumero}"${escritaComo} para este proveedor.`,
     );
   }
 

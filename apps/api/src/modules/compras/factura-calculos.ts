@@ -58,6 +58,14 @@ export function normalizarTexto(s: string): string {
     .trim();
 }
 
+/**
+ * Clave para comparar números de factura: sin espacios, guiones ni símbolos, en
+ * mayúsculas. "FE24364", "FE 24364" y "fe-24364" son la misma factura.
+ */
+export function normalizarNumeroFactura(numero: string): string {
+  return numero.toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
 function numeroDePeso(s: string): number {
   // "1.400" (con 3 decimales exactos tras el punto) es miles; "1,4" es decimal.
   if (/^\d{1,3}(\.\d{3})+$/.test(s)) return parseFloat(s.replace(/\./g, ''));

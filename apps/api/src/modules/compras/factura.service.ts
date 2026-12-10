@@ -6,7 +6,13 @@ import type {
 } from '@erp-afuego/shared';
 import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../middleware/error.middleware.js';
-import { alertasDeFactura, armarLineas, convertirLinea, nitCoincide } from './factura-calculos.js';
+import {
+  alertasDeFactura,
+  armarLineas,
+  convertirLinea,
+  nitCoincide,
+  normalizarNumeroFactura,
+} from './factura-calculos.js';
 import {
   FacturaError,
   extraerFactura,
@@ -40,11 +46,16 @@ export async function leerFacturaElectronica(input: FacturaLeerInput): Promise<F
   ]);
 
   const proveedor = proveedores.find((p) => nitCoincide(p.identificacion, factura.proveedorNit));
+  // Se compara sin espacios ni guiones: "FE24364" y "FE 24364" son la misma factura.
+  const claveFactura = normalizarNumeroFactura(factura.numero);
   const yaRegistrada = proveedor
-    ? (await prisma.compra.findFirst({
-        where: { proveedorId: proveedor.id, facturaNumero: factura.numero },
-        select: { id: true },
-      })) !== null
+    ? (
+        await prisma.compra.findMany({
+          where: { proveedorId: proveedor.id },
+          select: { facturaNumero: true },
+          distinct: ['facturaNumero'],
+        })
+      ).some((c) => normalizarNumeroFactura(c.facturaNumero) === claveFactura)
     : false;
 
   // Memoria (etapa 2): lo que ya se confirmó antes para este proveedor.

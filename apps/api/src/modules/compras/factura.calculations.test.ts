@@ -9,6 +9,7 @@ import {
   familiaUnidadArticulo,
   leerPesoDelNombre,
   nitCoincide,
+  normalizarNumeroFactura,
   normalizarTexto,
   sugerirArticulo,
   variacionPrecio,
@@ -575,6 +576,15 @@ describe('memoria del proveedor (etapa 2)', () => {
     expect(r.cantidad).toBe(25);
     expect(r.alertas.join(' ')).toMatch(/Equivalencia recordada/);
     expect(r.alertas.join(' ')).toMatch(/130 %/);
+  });
+});
+
+describe('normalizarNumeroFactura', () => {
+  it('"FE24364", "FE 24364" y "fe-24364" son la misma factura', () => {
+    expect(normalizarNumeroFactura('FE24364')).toBe('FE24364');
+    expect(normalizarNumeroFactura('FE 24364')).toBe('FE24364');
+    expect(normalizarNumeroFactura(' fe-24364 ')).toBe('FE24364');
+    expect(normalizarNumeroFactura('FE 24365')).not.toBe(normalizarNumeroFactura('FE24364'));
   });
 });
 
