@@ -51,6 +51,11 @@ export interface FacturaLineaBorradorDTO {
   articuloId: string | null;
   articuloNombre: string | null;
   articuloUnidad: string | null;
+  // El artículo viene de compras anteriores de este proveedor (no es una
+  // sugerencia por parecido de nombre).
+  recordado: boolean;
+  // Equivalencia recordada (unidades del artículo por unidad de la factura).
+  equivalencia: number | null;
   cantidad: number | null;
   precioUnitario: number | null;
   ultimoPrecio: number | null;

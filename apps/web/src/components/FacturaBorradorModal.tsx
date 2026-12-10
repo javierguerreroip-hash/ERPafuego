@@ -25,6 +25,7 @@ import { formatCOP } from '../lib/format';
 interface LineaState {
   incluir: boolean;
   descripcion: string;
+  codigoProveedor: string;
   codigoUnidadFactura: string;
   cantidadFactura: number;
   costoLinea: number;
@@ -39,7 +40,26 @@ interface LineaState {
   // (editar o pulsar "Está bien") antes de poder guardar.
   confirmar: boolean;
   sugerido: boolean;
+  // El artículo viene de la memoria del proveedor.
+  recordado: boolean;
+  // Cantidad que calculó el sistema (null = no pudo) y equivalencia recordada:
+  // sirven para saber si el usuario corrigió la cantidad y recordarlo.
+  cantidadAuto: number | null;
+  equivalenciaActual: number | null;
   cargando: boolean;
+}
+
+// Si el usuario corrigió la cantidad que calculó el sistema (o el sistema no pudo
+// calcularla), se recuerda cuántas unidades del artículo trae cada unidad de la
+// factura; si no la tocó, se conserva la equivalencia que ya había (si había).
+function equivalenciaParaRecordar(l: LineaState): number | null {
+  const cantidad = Number(l.cantidad);
+  const corregida =
+    l.cantidadAuto === null || Math.abs(cantidad - l.cantidadAuto) > 0.0005;
+  if (corregida && cantidad > 0 && l.cantidadFactura > 0) {
+    return Math.round((cantidad / l.cantidadFactura) * 1e6) / 1e6;
+  }
+  return l.equivalenciaActual;
 }
 
 export function FacturaBorradorModal({
@@ -47,11 +67,14 @@ export function FacturaBorradorModal({
   articulos,
   proveedores,
   token,
+  archivo,
   onClose,
   onSaved,
   onProveedorCreado,
 }: {
   borrador: FacturaBorradorDTO;
+  // Archivo original (zip/xml) en base64: se guarda como respaldo con la compra.
+  archivo: { nombreArchivo: string; contenidoBase64: string };
   articulos: ArticuloDTO[];
   proveedores: ProveedorDTO[];
   token: string | null;
@@ -70,6 +93,7 @@ export function FacturaBorradorModal({
     borrador.lineas.map((l) => ({
       incluir: true,
       descripcion: l.descripcion,
+      codigoProveedor: l.codigoProveedor,
       codigoUnidadFactura: l.codigoUnidadFactura,
       cantidadFactura: l.cantidadFactura,
       costoLinea: l.costoLinea,
@@ -81,7 +105,10 @@ export function FacturaBorradorModal({
       ultimoPrecio: l.ultimoPrecio,
       alertas: l.alertas,
       confirmar: l.requiereConfirmacion,
-      sugerido: l.articuloId !== null,
+      sugerido: l.articuloId !== null && !l.recordado,
+      recordado: l.recordado,
+      cantidadAuto: l.cantidad,
+      equivalenciaActual: l.equivalencia,
       cargando: false,
     })),
   );
@@ -109,10 +136,13 @@ export function FacturaBorradorModal({
         alertas: [],
         confirmar: true,
         sugerido: false,
+        recordado: false,
+        cantidadAuto: null,
+        equivalenciaActual: null,
       });
       return;
     }
-    actualizar(index, { articuloId, sugerido: false, cargando: true });
+    actualizar(index, { articuloId, sugerido: false, recordado: false, cargando: true });
     try {
       const r = await apiFetch<FacturaConversionDTO>('/compras/factura/convertir', {
         method: 'POST',
@@ -132,6 +162,8 @@ export function FacturaBorradorModal({
         ultimoPrecio: r.ultimoPrecio,
         alertas: r.alertas,
         confirmar: r.requiereConfirmacion,
+        cantidadAuto: r.cantidad,
+        equivalenciaActual: null,
         cargando: false,
       });
     } catch (err) {
@@ -198,6 +230,16 @@ export function FacturaBorradorModal({
         quantity: Number(l.cantidad),
         unitPrice: Number(l.precio),
       })),
+      // Lo que se confirmó queda recordado para este proveedor.
+      aprendizajes: incluidas
+        .filter((l) => l.articuloId)
+        .map((l) => ({
+          codigoProveedor: l.codigoProveedor,
+          descripcion: l.descripcion,
+          articuloId: l.articuloId,
+          equivalencia: equivalenciaParaRecordar(l),
+        })),
+      archivo,
     };
     const parsed = compraBatchSchema.safeParse(payload);
     if (!parsed.success) {
@@ -407,6 +449,8 @@ export function FacturaBorradorModal({
                       <span>
                         {l.cargando
                           ? 'Calculando…'
+                          : l.recordado
+                            ? 'Artículo recordado de compras anteriores de este proveedor.'
                           : l.sugerido
                             ? 'Artículo sugerido por parecido de nombre: confírmalo o cámbialo.'
                             : l.ultimoPrecio !== null

@@ -122,6 +122,7 @@ model Articulo {
   inventarioInicial InventarioInicial[]
   inventarioFinalFisico InventarioFinalFisico[]
   recetas    RecetaIngrediente[]
+  facturaAliases FacturaAlias[]
 
   @@map("articulos")
 }
@@ -224,6 +225,8 @@ model Proveedor {
   updatedAt      DateTime          @updatedAt
   compras        Compra[]
   cuentasPorPagar CuentaPorPagar[]
+  facturaAliases FacturaAlias[]
+  facturaArchivos FacturaArchivo[]
 
   @@map("proveedores")
 }
@@ -790,4 +793,48 @@ model RecetaIngrediente {
   @@unique([opcionMenuId, articuloId])
   @@index([articuloId])
   @@map("receta_ingredientes")
+}
+
+// Propuesta 005 (etapa 2) — memoria de la lectura de facturas electrónicas.
+// Recuerda, por proveedor, qué artículo del ERP corresponde al texto (o al
+// código) con que ese proveedor nombra un producto, y la equivalencia de
+// unidades que el usuario confirmó (cuántas unidades del artículo trae cada
+// unidad de la factura). Así la segunda vez no se vuelve a preguntar.
+model FacturaAlias {
+  id              String    @id @default(uuid())
+  proveedorId     String
+  proveedor       Proveedor @relation(fields: [proveedorId], references: [id])
+  // Código del producto según el proveedor ('' si no trae).
+  codigoProveedor String    @default("")
+  // Texto de la factura, normalizado (minúsculas, sin tildes).
+  descripcion     String
+  articuloId      String
+  articulo        Articulo  @relation(fields: [articuloId], references: [id])
+  // Cantidad en la unidad del artículo por cada unidad de la factura
+  // (ej. 12,5 si cada "unidad" son 12,5 kg). NULL = conversión automática.
+  equivalencia    Decimal?  @db.Decimal(14, 6)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([proveedorId, descripcion])
+  @@index([proveedorId, codigoProveedor])
+  @@map("factura_alias")
+}
+
+// Respaldo del archivo de la factura (el .zip con el XML y el PDF, o el .xml)
+// con que se registró una compra. `contenido` es base64 (el interceptor de
+// auditoría lo omite del historial).
+model FacturaArchivo {
+  id            String    @id @default(uuid())
+  proveedorId   String
+  proveedor     Proveedor @relation(fields: [proveedorId], references: [id])
+  facturaNumero String
+  nombreArchivo String
+  mimeType      String
+  tamano        Int
+  contenido     String    @db.Text
+  createdAt     DateTime  @default(now())
+
+  @@unique([proveedorId, facturaNumero])
+  @@map("factura_archivos")
 }

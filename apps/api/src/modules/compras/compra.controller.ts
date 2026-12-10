@@ -60,3 +60,18 @@ export async function convertirLineaHandler(req: Request, res: Response, next: N
     next(error);
   }
 }
+
+// Propuesta 005 (etapa 2): archivo de respaldo de una factura (zip/xml en base64).
+export async function archivoFacturaHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const proveedorId = typeof req.query.proveedorId === 'string' ? req.query.proveedorId : '';
+    const facturaNumero = typeof req.query.facturaNumero === 'string' ? req.query.facturaNumero : '';
+    if (!proveedorId || !facturaNumero) {
+      res.status(400).json({ message: 'Faltan el proveedor y el número de factura' });
+      return;
+    }
+    res.json(await compraService.getFacturaArchivo(proveedorId, facturaNumero));
+  } catch (error) {
+    next(error);
+  }
+}

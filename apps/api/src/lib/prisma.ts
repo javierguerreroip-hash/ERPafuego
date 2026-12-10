@@ -30,6 +30,9 @@ const basePrisma = new PrismaClient();
 // reales, y un fallo al guardar el log nunca tumba la operación real.
 const EXCLUDED_MODELS = new Set([
   'AuditLog',
+  // Memoria de lectura de facturas (propuesta 005): se actualiza sola en cada
+  // compra y no aporta al historial de cambios.
+  'FacturaAlias',
   'Articulo',
   'Cliente',
   'Proveedor',

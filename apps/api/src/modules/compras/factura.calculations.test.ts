@@ -3,10 +3,13 @@ import { describe, expect, it } from 'vitest';
 import {
   alertasDeFactura,
   armarLineas,
+  buscarAlias,
+  convertirConEquivalencia,
   convertirLinea,
   familiaUnidadArticulo,
   leerPesoDelNombre,
   nitCoincide,
+  normalizarTexto,
   sugerirArticulo,
   variacionPrecio,
 } from './factura-calculos.js';
@@ -505,6 +508,73 @@ describe('sugerirArticulo', () => {
 
   it('si no se parece a nada no sugiere nada', () => {
     expect(sugerirArticulo('Jugo de naranja', articulos)).toBeNull();
+  });
+});
+
+describe('memoria del proveedor (etapa 2)', () => {
+  const textoArroz = 'ARROZ DOÑA PEPA X25 LIB X500 GR';
+  const facturaArroz = () =>
+    extraerFactura(
+      facturaXml({
+        base: 115000,
+        conImpuestos: 115000,
+        aPagar: 115000,
+        lineas: [{ desc: textoArroz, cant: 2, unidad: 'EA', base: 115000 }],
+      }),
+    );
+  const articulos = [
+    { id: 'ar', name: 'Arroz', unit: 'kg', lastPurchasePrice: 0 },
+    { id: 'otro', name: 'Arroz doña pepa especial', unit: 'kg', lastPurchasePrice: 0 },
+  ];
+
+  it('con la equivalencia confirmada antes (12,5 kg por bulto) ya no pregunta: 2 bultos = 25 kg a $4.600/kg', () => {
+    const lineas = armarLineas(facturaArroz(), articulos, [
+      { codigoProveedor: '', descripcion: normalizarTexto(textoArroz), articuloId: 'ar', equivalencia: 12.5 },
+    ]);
+    expect(lineas[0].recordado).toBe(true);
+    expect(lineas[0].articulo?.id).toBe('ar');
+    expect(lineas[0].equivalencia).toBe(12.5);
+    expect(lineas[0].conversion?.cantidad).toBe(25);
+    expect(lineas[0].conversion?.precioUnitario).toBe(4600);
+    expect(lineas[0].conversion?.requiereConfirmacion).toBe(false);
+  });
+
+  it('lo recordado gana sobre la sugerencia por parecido de nombre', () => {
+    const lineas = armarLineas(facturaArroz(), articulos, [
+      { codigoProveedor: '', descripcion: normalizarTexto(textoArroz), articuloId: 'ar', equivalencia: null },
+    ]);
+    expect(lineas[0].articulo?.id).toBe('ar');
+    expect(lineas[0].recordado).toBe(true);
+    // Sin equivalencia guardada se usa la conversión automática (aquí el peso es ambiguo: pregunta).
+    expect(lineas[0].conversion?.requiereConfirmacion).toBe(true);
+  });
+
+  it('sin memoria sigue sugiriendo por nombre y no marca la línea como recordada', () => {
+    const lineas = armarLineas(facturaArroz(), articulos, []);
+    expect(lineas[0].recordado).toBe(false);
+  });
+
+  it('busca primero por el código del proveedor y luego por el texto', () => {
+    const aliases = [
+      { codigoProveedor: 'COD1', descripcion: 'otro texto', articuloId: 'por-codigo', equivalencia: null },
+      { codigoProveedor: '', descripcion: normalizarTexto(textoArroz), articuloId: 'por-texto', equivalencia: null },
+    ];
+    expect(buscarAlias(aliases, 'COD1', textoArroz)?.articuloId).toBe('por-codigo');
+    expect(buscarAlias(aliases, 'OTRO', textoArroz)?.articuloId).toBe('por-texto');
+    expect(buscarAlias(aliases, '', 'Algo distinto')).toBeNull();
+  });
+
+  it('convertirConEquivalencia avisa de la equivalencia usada y del precio fuera de lo normal', () => {
+    const r = convertirConEquivalencia({
+      costoLinea: 115000,
+      cantidadFactura: 2,
+      equivalencia: 12.5,
+      unidadArticulo: 'kg',
+      ultimoPrecio: 2000,
+    });
+    expect(r.cantidad).toBe(25);
+    expect(r.alertas.join(' ')).toMatch(/Equivalencia recordada/);
+    expect(r.alertas.join(' ')).toMatch(/130 %/);
   });
 });
 

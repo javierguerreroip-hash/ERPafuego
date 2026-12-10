@@ -1,6 +1,6 @@
 # Propuesta 005 · Registrar compras a partir de la factura electrónica
 
-**Fecha:** 2026-12-10 · **Módulos:** Compras, Artículos, Proveedores, Cartera (CxP) · **Estado:** APROBADA el 2026-12-10 (con las seis recomendaciones). **Etapa 1 construida, pendiente de verificar en el ERP.** El respaldo del XML/PDF y la memoria de nombres quedan para la etapa 2.
+**Fecha:** 2026-12-10 · **Módulos:** Compras, Artículos, Proveedores, Cartera (CxP) · **Estado:** APROBADA el 2026-12-10 (con las seis recomendaciones). **Etapas 1 y 2 construidas (la 1 verificada por el dueño con facturas reales; la 2 pendiente de verificar).**
 
 ## Petición del dueño
 > Automatizar el ingreso de las compras: al adjuntar la factura en "Nueva compra", el ERP registra solo referencia, cantidad, precio, proveedor, fecha y número de factura. Hoy se hace a mano y quita mucho tiempo (~150 facturas al mes, de proveedores distintos).
@@ -77,7 +77,7 @@ No se guarda nada sin tu confirmación. Más adelante, cuando el sistema demuest
 
 ## Etapas
 1. **Leer el XML y armar el borrador** (zip o xml), con costo con impuesto, conversión de unidades, alertas y guardado. **CONSTRUIDA 2026-12-10** (botón "Cargar factura (zip o xml)" en Compras). En esta etapa el artículo se **sugiere por parecido de nombre** y el usuario lo confirma cada vez; las equivalencias de unidades dudosas se preguntan cada vez. Aún **no** se guarda el XML/PDF de respaldo.
-2. **Memoria y respaldo:** el diccionario de nombres (por proveedor) y las equivalencias de unidades aprenden de cada confirmación; se guardan el XML y el PDF con cada factura.
+2. **Memoria y respaldo:** el diccionario de nombres (por proveedor) y las equivalencias de unidades aprenden de cada confirmación; se guardan el XML y el PDF con cada factura. **CONSTRUIDA 2026-12-11.** La memoria se guarda por código del proveedor y por texto; la equivalencia solo se recuerda cuando el usuario corrigió la cantidad. El archivo (zip/xml original) se guarda con la compra y se descarga con "Ver archivo".
 3. **Bandeja de facturas pendientes con carga múltiple:** se arrastran varios zips de una vez y quedan como borradores por revisar.
 4. **Conexión automática:** el Apps Script del dueño, que ya copia los zips del correo a Drive, envía además cada zip al ERP (con una clave secreta) y llena la bandeja solo. Sin necesidad de Google Cloud.
 5. **PDF y fotos con IA**, con las mismas alertas.

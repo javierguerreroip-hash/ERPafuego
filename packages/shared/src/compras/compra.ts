@@ -24,6 +24,26 @@ export const compraItemSchema = z.object({
 
 export type CompraItemInput = z.infer<typeof compraItemSchema>;
 
+// Propuesta 005 (etapa 2): lo que el usuario confirmó al cargar una factura
+// electrónica y que el sistema recuerda por proveedor.
+export const compraAprendizajeSchema = z.object({
+  codigoProveedor: z.string().max(100).default(''),
+  // Texto de la línea tal como viene en la factura.
+  descripcion: z.string().min(1).max(500),
+  articuloId: z.string().min(1),
+  // Cantidad en la unidad del artículo por cada unidad de la factura; null si
+  // la conversión automática estaba bien.
+  equivalencia: z.number().positive().nullable().default(null),
+});
+
+export type CompraAprendizajeInput = z.infer<typeof compraAprendizajeSchema>;
+
+// Archivo de la factura (.zip o .xml) que se guarda como respaldo.
+export const compraArchivoSchema = z.object({
+  nombreArchivo: z.string().min(1).max(260),
+  contenidoBase64: z.string().min(1).max(8_000_000),
+});
+
 export const compraBatchSchema = z
   .object({
     proveedorId: z.string().min(1, 'Selecciona un proveedor'),
@@ -32,6 +52,8 @@ export const compraBatchSchema = z
     condicionPago: z.enum(CONDICIONES_PAGO),
     fechaVencimiento: z.string().nullable().optional(),
     items: z.array(compraItemSchema).min(1, 'Agrega al menos un ítem'),
+    aprendizajes: z.array(compraAprendizajeSchema).max(300).optional(),
+    archivo: compraArchivoSchema.optional(),
   })
   .refine((data) => data.condicionPago !== 'CREDITO' || Boolean(data.fechaVencimiento), {
     message: 'La fecha de vencimiento es requerida cuando la condición de pago es a crédito',
@@ -56,5 +78,7 @@ export interface CompraDTO {
   condicionPago: CondicionPago;
   fechaVencimiento: string | null;
   registeredByName: string;
+  // true si la factura tiene su archivo (zip/xml) guardado como respaldo.
+  tieneArchivo: boolean;
   createdAt: string;
 }

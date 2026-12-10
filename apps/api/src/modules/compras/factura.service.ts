@@ -47,6 +47,11 @@ export async function leerFacturaElectronica(input: FacturaLeerInput): Promise<F
       })) !== null
     : false;
 
+  // Memoria (etapa 2): lo que ya se confirmó antes para este proveedor.
+  const aliasesGuardados = proveedor
+    ? await prisma.facturaAlias.findMany({ where: { proveedorId: proveedor.id } })
+    : [];
+
   const lineas = armarLineas(
     factura,
     articulos.map((a) => ({
@@ -54,6 +59,12 @@ export async function leerFacturaElectronica(input: FacturaLeerInput): Promise<F
       name: a.name,
       unit: a.unit,
       lastPurchasePrice: Number(a.lastPurchasePrice),
+    })),
+    aliasesGuardados.map((a) => ({
+      codigoProveedor: a.codigoProveedor,
+      descripcion: a.descripcion,
+      articuloId: a.articuloId,
+      equivalencia: a.equivalencia === null ? null : Number(a.equivalencia),
     })),
   );
 
@@ -92,6 +103,8 @@ export async function leerFacturaElectronica(input: FacturaLeerInput): Promise<F
       articuloId: l.articulo ? l.articulo.id : null,
       articuloNombre: l.articulo ? l.articulo.name : null,
       articuloUnidad: l.articulo ? l.articulo.unit : null,
+      recordado: l.recordado,
+      equivalencia: l.equivalencia,
       cantidad: l.conversion ? l.conversion.cantidad : null,
       precioUnitario: l.conversion ? l.conversion.precioUnitario : null,
       ultimoPrecio: l.articulo && l.articulo.lastPurchasePrice > 0 ? l.articulo.lastPurchasePrice : null,

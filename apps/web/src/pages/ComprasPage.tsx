@@ -72,6 +72,11 @@ export function ComprasPage() {
   const [leyendoFactura, setLeyendoFactura] = useState(false);
   const [errorFactura, setErrorFactura] = useState<string | null>(null);
   const [borrador, setBorrador] = useState<FacturaBorradorDTO | null>(null);
+  // Archivo original (zip/xml) de la factura leída: se guarda como respaldo al confirmar.
+  const [archivoFactura, setArchivoFactura] = useState<{
+    nombreArchivo: string;
+    contenidoBase64: string;
+  } | null>(null);
 
   async function loadAll() {
     setLoading(true);
@@ -142,6 +147,7 @@ export function ComprasPage() {
         token,
         body: { nombreArchivo: file.name, contenidoBase64 },
       });
+      setArchivoFactura({ nombreArchivo: file.name, contenidoBase64 });
       setBorrador(data);
     } catch (err) {
       setErrorFactura(err instanceof Error ? err.message : 'No se pudo leer la factura');
@@ -157,6 +163,27 @@ export function ComprasPage() {
     // El "último precio de compra" de los artículos afectados cambió — refresca el catálogo.
     const articulosData = await apiFetch<ArticuloDTO[]>('/articulos', { token });
     setArticulos(articulosData);
+  }
+
+  // Descarga el archivo de respaldo (zip/xml) de una factura.
+  async function descargarArchivo(compra: CompraDTO) {
+    try {
+      const r = await apiFetch<{ nombreArchivo: string; mimeType: string; contenidoBase64: string }>(
+        `/compras/factura-archivo?proveedorId=${encodeURIComponent(compra.proveedorId)}&facturaNumero=${encodeURIComponent(compra.facturaNumero)}`,
+        { token },
+      );
+      const binario = atob(r.contenidoBase64);
+      const bytes = new Uint8Array(binario.length);
+      for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes], { type: r.mimeType }));
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.download = r.nombreArchivo;
+      enlace.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo descargar el archivo');
+    }
   }
 
   function updateItem(index: number, patch: Partial<ItemRow>) {
@@ -320,7 +347,17 @@ export function ComprasPage() {
                   </td>
                   <td className="px-4 py-2">{formatCOP(compra.unitPrice)}</td>
                   <td className="px-4 py-2">{formatCOP(compra.totalValue)}</td>
-                  <td className="px-4 py-2">{compra.facturaNumero}</td>
+                  <td className="px-4 py-2">
+                    {compra.facturaNumero}
+                    {compra.tieneArchivo && (
+                      <button
+                        onClick={() => void descargarArchivo(compra)}
+                        className="ml-2 text-xs text-orange-600 hover:underline"
+                      >
+                        Ver archivo
+                      </button>
+                    )}
+                  </td>
                   <td className="px-4 py-2">{CONDICION_PAGO_LABELS[compra.condicionPago]}</td>
                   <td className="px-4 py-2">
                     {compra.fechaVencimiento ? formatDateOnly(compra.fechaVencimiento) : '—'}
@@ -522,9 +559,10 @@ export function ComprasPage() {
         </Modal>
       )}
 
-      {borrador && (
+      {borrador && archivoFactura && (
         <FacturaBorradorModal
           borrador={borrador}
+          archivo={archivoFactura}
           articulos={articulos}
           proveedores={proveedores}
           token={token}

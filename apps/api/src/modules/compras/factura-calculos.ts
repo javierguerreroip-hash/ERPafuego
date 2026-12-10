@@ -193,16 +193,46 @@ export function convertirLinea(e: ConversionEntrada): ConversionLinea {
   const precio =
     cantidadFinal === null ? null : redondear(e.costoLinea / cantidadFinal, 2);
 
-  if (precio !== null && e.ultimoPrecio > 0) {
-    const v = variacionPrecio(precio, e.ultimoPrecio);
-    if (v !== null && Math.abs(v) > UMBRAL_ALERTA_PRECIO) {
-      alertas.push(
-        `El precio es ${Math.round(Math.abs(v) * 100)} % ${v > 0 ? 'mayor' : 'menor'} que el de la última compra. Revisa unidades y cantidad.`,
-      );
-    }
-  }
+  const alertaPrecio = alertaDePrecio(precio, e.ultimoPrecio);
+  if (alertaPrecio) alertas.push(alertaPrecio);
 
   return { cantidad: cantidadFinal, precioUnitario: precio, alertas, requiereConfirmacion: confirmar };
+}
+
+/** Aviso cuando el precio se aleja más de 25 % del de la última compra. */
+function alertaDePrecio(precio: number | null, ultimoPrecio: number): string | null {
+  if (precio === null || !(ultimoPrecio > 0)) return null;
+  const v = variacionPrecio(precio, ultimoPrecio);
+  if (v === null || Math.abs(v) <= UMBRAL_ALERTA_PRECIO) return null;
+  return `El precio es ${Math.round(Math.abs(v) * 100)} % ${v > 0 ? 'mayor' : 'menor'} que el de la última compra. Revisa unidades y cantidad.`;
+}
+
+/**
+ * Propuesta 005 (etapa 2): cuando el usuario ya confirmó antes cuántas unidades
+ * del artículo trae cada unidad de la factura (ej. 12,5 kg por bulto), se usa
+ * esa equivalencia sin volver a preguntar.
+ */
+export function convertirConEquivalencia(e: {
+  costoLinea: number;
+  cantidadFactura: number;
+  equivalencia: number;
+  unidadArticulo: string;
+  ultimoPrecio: number;
+}): ConversionLinea {
+  const cantidad = redondear(e.cantidadFactura * e.equivalencia, 3);
+  const valida = cantidad > 0;
+  const precio = valida ? redondear(e.costoLinea / cantidad, 2) : null;
+  const alertas = [
+    `Equivalencia recordada de compras anteriores: 1 de la factura = ${e.equivalencia} ${e.unidadArticulo}.`,
+  ];
+  const alertaPrecio = alertaDePrecio(precio, e.ultimoPrecio);
+  if (alertaPrecio) alertas.push(alertaPrecio);
+  return {
+    cantidad: valida ? cantidad : null,
+    precioUnitario: precio,
+    alertas,
+    requiereConfirmacion: !valida,
+  };
 }
 
 // ───────────────────────── Sugerencia de artículo ─────────────────────────
@@ -279,11 +309,40 @@ export interface LineaArmada {
   esImpuestoSinLinea: boolean;
   articulo: ArticuloBasico | null;
   conversion: ConversionLinea | null;
+  // El artículo viene de la memoria del proveedor (no de la sugerencia por nombre).
+  recordado: boolean;
+  equivalencia: number | null;
+}
+
+/** Lo que el sistema recuerda de un producto de un proveedor. */
+export interface AliasBasico {
+  codigoProveedor: string;
+  descripcion: string; // ya normalizada
+  articuloId: string;
+  equivalencia: number | null;
+}
+
+/** Primero por código del proveedor (más estable), luego por el texto normalizado. */
+export function buscarAlias(
+  aliases: AliasBasico[],
+  codigoProveedor: string,
+  descripcion: string,
+): AliasBasico | null {
+  if (codigoProveedor) {
+    const porCodigo = aliases.find((a) => a.codigoProveedor === codigoProveedor);
+    if (porCodigo) return porCodigo;
+  }
+  const texto = normalizarTexto(descripcion);
+  return aliases.find((a) => a.descripcion === texto) ?? null;
 }
 
 export const TOLERANCIA_TOTAL = 100; // pesos; cubre los redondeos de la factura
 
-export function armarLineas(factura: FacturaLeida, articulos: ArticuloBasico[]): LineaArmada[] {
+export function armarLineas(
+  factura: FacturaLeida,
+  articulos: ArticuloBasico[],
+  aliases: AliasBasico[] = [],
+): LineaArmada[] {
   const base = factura.lineas.map((l) => ({
     descripcion: l.descripcion,
     codigoProveedor: l.codigoProveedor,
@@ -304,19 +363,35 @@ export function armarLineas(factura: FacturaLeida, articulos: ArticuloBasico[]):
   }
 
   return base.map((l) => {
+    // 1) Memoria del proveedor; 2) parecido de nombre.
+    const alias = buscarAlias(aliases, l.codigoProveedor, l.descripcion);
+    const recordadoArticulo = alias ? articulos.find((a) => a.id === alias.articuloId) : undefined;
     const textoBusqueda = l.esImpuestoSinLinea ? 'impuesto bolsa' : l.descripcion;
-    const articulo = sugerirArticulo(textoBusqueda, articulos);
-    const conversion = articulo
-      ? convertirLinea({
-          costoLinea: l.costoLinea,
-          cantidadFactura: l.cantidadFactura,
-          codigoUnidadFactura: l.codigoUnidadFactura,
-          descripcion: l.descripcion,
-          unidadArticulo: articulo.unit,
-          ultimoPrecio: articulo.lastPurchasePrice,
-        })
-      : null;
-    return { ...l, articulo, conversion };
+    const articulo = recordadoArticulo ?? sugerirArticulo(textoBusqueda, articulos);
+    const recordado = recordadoArticulo !== undefined;
+    const equivalencia = recordado && alias ? alias.equivalencia : null;
+
+    let conversion: ConversionLinea | null = null;
+    if (articulo) {
+      conversion =
+        equivalencia !== null
+          ? convertirConEquivalencia({
+              costoLinea: l.costoLinea,
+              cantidadFactura: l.cantidadFactura,
+              equivalencia,
+              unidadArticulo: articulo.unit,
+              ultimoPrecio: articulo.lastPurchasePrice,
+            })
+          : convertirLinea({
+              costoLinea: l.costoLinea,
+              cantidadFactura: l.cantidadFactura,
+              codigoUnidadFactura: l.codigoUnidadFactura,
+              descripcion: l.descripcion,
+              unidadArticulo: articulo.unit,
+              ultimoPrecio: articulo.lastPurchasePrice,
+            });
+    }
+    return { ...l, articulo, conversion, recordado, equivalencia };
   });
 }
 

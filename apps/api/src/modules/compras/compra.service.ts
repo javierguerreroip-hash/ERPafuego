@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import type { CompraBatchInput } from '@erp-afuego/shared';
 import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../middleware/error.middleware.js';
+import { normalizarTexto } from './factura-calculos.js';
 
 const includeRelations = {
   articulo: true,
@@ -11,7 +12,7 @@ const includeRelations = {
 
 type CompraWithRelations = Prisma.CompraGetPayload<{ include: typeof includeRelations }>;
 
-function serialize(compra: CompraWithRelations) {
+function serialize(compra: CompraWithRelations, tieneArchivo = false) {
   return {
     id: compra.id,
     articuloId: compra.articuloId,
@@ -28,6 +29,7 @@ function serialize(compra: CompraWithRelations) {
     condicionPago: compra.condicionPago,
     fechaVencimiento: compra.fechaVencimiento ? compra.fechaVencimiento.toISOString() : null,
     registeredByName: compra.registeredBy.name,
+    tieneArchivo,
     createdAt: compra.createdAt.toISOString(),
   };
 }
@@ -50,7 +52,17 @@ export async function listCompras(filters: {
     include: includeRelations,
     orderBy: [{ fecha: 'desc' }, { createdAt: 'desc' }],
   });
-  return compras.map(serialize);
+
+  // Qué facturas tienen su archivo (zip/xml) guardado como respaldo.
+  const proveedorIds = [...new Set(compras.map((c) => c.proveedorId))];
+  const archivos = proveedorIds.length
+    ? await prisma.facturaArchivo.findMany({
+        where: { proveedorId: { in: proveedorIds } },
+        select: { proveedorId: true, facturaNumero: true },
+      })
+    : [];
+  const conArchivo = new Set(archivos.map((a) => `${a.proveedorId}|${a.facturaNumero}`));
+  return compras.map((c) => serialize(c, conArchivo.has(`${c.proveedorId}|${c.facturaNumero}`)));
 }
 
 export async function createCompraBatch(input: CompraBatchInput, registeredById: string) {
@@ -130,6 +142,27 @@ export async function createCompraBatch(input: CompraBatchInput, registeredById:
         compras.push(compra);
       }
 
+      // Respaldo del archivo de la factura (propuesta 005, etapa 2).
+      if (input.archivo) {
+        const nombre = input.archivo.nombreArchivo;
+        const datos = {
+          nombreArchivo: nombre,
+          mimeType: /\.xml$/i.test(nombre) ? 'application/xml' : 'application/zip',
+          tamano: Math.floor((input.archivo.contenidoBase64.length * 3) / 4),
+          contenido: input.archivo.contenidoBase64,
+        };
+        await tx.facturaArchivo.upsert({
+          where: {
+            proveedorId_facturaNumero: {
+              proveedorId: input.proveedorId,
+              facturaNumero: input.facturaNumero,
+            },
+          },
+          create: { proveedorId: input.proveedorId, facturaNumero: input.facturaNumero, ...datos },
+          update: datos,
+        });
+      }
+
       // Cartera (Fase 12): una compra a crédito genera automáticamente su
       // Cuenta por Pagar (agrupada por proveedor + número de factura, no
       // por línea) — upsert porque varias compras pueden compartir la
@@ -154,7 +187,54 @@ export async function createCompraBatch(input: CompraBatchInput, registeredById:
     { timeout: 20000 },
   );
 
-  return created.map(serialize);
+  await recordarAprendizajes(input);
+
+  return created.map((c) => serialize(c, Boolean(input.archivo)));
+}
+
+// Propuesta 005 (etapa 2): recuerda, por proveedor, el artículo y la
+// equivalencia que el usuario confirmó al cargar la factura. Es ayuda para la
+// próxima vez: si falla, la compra ya quedó guardada y no se revierte.
+async function recordarAprendizajes(input: CompraBatchInput) {
+  if (!input.aprendizajes || input.aprendizajes.length === 0) return;
+  const porClave = new Map<string, NonNullable<CompraBatchInput['aprendizajes']>[number]>();
+  for (const a of input.aprendizajes) {
+    porClave.set(normalizarTexto(a.descripcion), a); // si se repite, gana la última
+  }
+  try {
+    for (const [descripcion, a] of porClave) {
+      await prisma.facturaAlias.upsert({
+        where: { proveedorId_descripcion: { proveedorId: input.proveedorId, descripcion } },
+        create: {
+          proveedorId: input.proveedorId,
+          codigoProveedor: a.codigoProveedor,
+          descripcion,
+          articuloId: a.articuloId,
+          equivalencia: a.equivalencia,
+        },
+        update: {
+          codigoProveedor: a.codigoProveedor,
+          articuloId: a.articuloId,
+          equivalencia: a.equivalencia,
+        },
+      });
+    }
+  } catch (error) {
+    console.error('No se pudo recordar el aprendizaje de la factura', error);
+  }
+}
+
+/** Archivo de respaldo de una factura (zip/xml) para descargarlo. */
+export async function getFacturaArchivo(proveedorId: string, facturaNumero: string) {
+  const archivo = await prisma.facturaArchivo.findUnique({
+    where: { proveedorId_facturaNumero: { proveedorId, facturaNumero } },
+  });
+  if (!archivo) throw new HttpError(404, 'Esta factura no tiene archivo guardado.');
+  return {
+    nombreArchivo: archivo.nombreArchivo,
+    mimeType: archivo.mimeType,
+    contenidoBase64: archivo.contenido,
+  };
 }
 
 // Borrado real de una compra — pedido por el negocio para poder corregir
@@ -220,6 +300,16 @@ export async function deleteCompra(id: string) {
           where: { proveedorId: compra.proveedorId, facturaNumero: compra.facturaNumero },
         });
       }
+    }
+
+    // Si era la última línea de la factura, su archivo de respaldo ya no hace falta.
+    const quedan = await tx.compra.count({
+      where: { proveedorId: compra.proveedorId, facturaNumero: compra.facturaNumero },
+    });
+    if (quedan === 0) {
+      await tx.facturaArchivo.deleteMany({
+        where: { proveedorId: compra.proveedorId, facturaNumero: compra.facturaNumero },
+      });
     }
   });
 }

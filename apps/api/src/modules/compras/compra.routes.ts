@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { FULL_ACCESS_ROLES, READ_ACCESS_ROLES } from '@erp-afuego/shared';
 import { requireAuth, requireRole } from '../../middleware/auth.middleware.js';
 import {
+  archivoFacturaHandler,
   convertirLineaHandler,
   createHandler,
   deleteHandler,
@@ -14,6 +15,7 @@ export const compraRouter = Router();
 compraRouter.use(requireAuth);
 
 compraRouter.get('/', requireRole(...READ_ACCESS_ROLES), listHandler);
+compraRouter.get('/factura-archivo', requireRole(...READ_ACCESS_ROLES), archivoFacturaHandler);
 compraRouter.post('/', requireRole(...FULL_ACCESS_ROLES), createHandler);
 compraRouter.post('/factura/leer', requireRole(...FULL_ACCESS_ROLES), leerFacturaHandler);
 compraRouter.post('/factura/convertir', requireRole(...FULL_ACCESS_ROLES), convertirLineaHandler);

@@ -24,7 +24,9 @@ las **Cuentas por Pagar** (si la compra fue a crédito).
 - **Artículo sugerido por parecido de nombre** (etapa 1, sin memoria): el usuario lo confirma o lo cambia; al cambiarlo se recalcula cantidad y precio. Las líneas dudosas salen en naranja y hay que corregirlas o pulsar "Está bien" antes de guardar.
 - **Alertas:** total que no cuadra con las líneas (tolerancia $100 por redondeo), precio ±25 % frente a la última compra, factura ya registrada (bloquea el guardado), proveedor nuevo, moneda distinta de COP, fecha futura, crédito sin vencimiento. Las notas crédito y los PDF/fotos sin XML todavía no se cargan.
 - Quién puede: los mismos roles que registran compras (Administrador, Operación, Ventas). Consulta no ve el botón.
-- Pendiente (etapa 2): guardar el XML/PDF como respaldo y recordar los nombres y equivalencias aprendidos.
+- **Memoria por proveedor (etapa 2 — 2026-12-11):** al guardar una compra cargada de factura, el sistema recuerda, para ese proveedor, qué artículo corresponde a cada línea (por el **código del proveedor** y por el **texto**, normalizado sin tildes ni mayúsculas) y, si el usuario **corrigió la cantidad** que el sistema calculó, la **equivalencia** (unidades del artículo por cada unidad de la factura, ej. 12,5 kg por bulto). La próxima factura de ese proveedor trae el artículo ya puesto ("recordado", pesa más que la sugerencia por parecido de nombre) y aplica la equivalencia sin preguntar. Si el usuario cambia el artículo, lo nuevo reemplaza a lo recordado. Los artículos son genéricos: varios textos (Heinz, Fruco) pueden apuntar al mismo artículo.
+- **Respaldo (etapa 2):** el archivo adjuntado (.zip o .xml) se guarda con la compra; en el listado aparece "Ver archivo" junto al número de factura y lo pueden descargar todos los roles que ven Compras. Si se elimina la última línea de una factura, se elimina también su archivo.
+- Si falla el guardado de la memoria, la compra ya guardada no se revierte (la memoria es solo una ayuda).
 
 ## Quién puede hacer qué
 | Rol | Ver | Registrar | Eliminar |
@@ -44,6 +46,8 @@ las **Cuentas por Pagar** (si la compra fue a crédito).
 - [ ] (Propuesta 005) Colombina AVSA: 22,45 kg, costo $447.877 → ≈ $19.950/kg. Tortilla EURO: costo $29.400 por 4 und → $7.350 por unidad.
 - [ ] (Propuesta 005) Costilla La Riojana: 6,30 kg aunque el XML diga "unidad". El impuesto a la bolsa ($73) queda en el total: $126.073.
 - [ ] (Propuesta 005) Hamburguesa 35 und × 150 g → 5,25 kg a $40.000/kg (artículo en kg). El arroz con peso ambiguo pide confirmar.
+- [ ] (Propuesta 005, etapa 2) Tras guardar una factura de un proveedor, cargar otra con el mismo producto trae el artículo ya elegido con la leyenda "recordado". Si en la primera se corrigió la cantidad (ej. arroz en bultos de 12,5 kg), la segunda aplica esa equivalencia sin preguntar.
+- [ ] (Propuesta 005, etapa 2) La compra guardada desde una factura muestra "Ver archivo" y descarga el zip/xml original. Al eliminar la última línea de esa factura desaparece su archivo.
 - [ ] (Propuesta 005) Cargar de nuevo una factura ya registrada avisa y no deja guardar. Una factura a crédito (FE564, vence 2027-01-09) crea su Cuenta por Pagar al guardar.
 
 ## Decisiones y su porqué
