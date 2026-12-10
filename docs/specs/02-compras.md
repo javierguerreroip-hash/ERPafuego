@@ -16,6 +16,16 @@ las **Cuentas por Pagar** (si la compra fue a crédito).
 - Filtro de período (por defecto, el mes actual) y tarjeta "Total de compras" que suma lo que se ve en pantalla (respeta período y buscador).
 - Las compras de categorías de monitoreo (Insumos de Aseo, Utensilios) se registran normal; solo se excluyen de costeo e inventario.
 
+### Carga desde la factura electrónica (propuesta 005, etapa 1 — 2026-12-10)
+- Botón **"Cargar factura (zip o xml)"** en Compras: se adjunta el `.zip` tal como llega del correo, o el `.xml`. El servidor lo lee **sin IA** y devuelve un **borrador**; **nada se guarda hasta que el usuario confirma** con "Guardar compra" (mismo guardado de siempre: todo o nada, último precio, Cuenta por Pagar si es crédito).
+- **Costo de cada línea = valor de la línea tras descuentos + impuestos de la línea** (el costo es con impuesto incluido). No se usa el precio unitario de la factura (a veces ya trae IVA, a veces no). Los impuestos del encabezado que ninguna línea trae (ej. impuesto a la bolsa) se agregan como una línea aparte para que el total cuadre.
+- **La unidad del artículo manda** (la unidad del XML no es confiable). El valor de la línea no cambia al convertir: la cantidad se convierte a la unidad del artículo y el precio sale de dividir el costo entre esa cantidad. Con el artículo en kg: factura en kg → directa; unidades con el peso en el nombre ("150 GR") → unidades × peso; decimal sin unidad clara → se toma como kg con aviso; nombre con varios pesos o empaque ("X25 LIB X500 GR") o entero sin peso → **se pregunta**. Con el artículo por unidad: cantidad de la factura (el peso del nombre no se usa).
+- **Fecha de la compra = fecha de la factura.** Medio de pago "1" = contado; otro = crédito con el vencimiento de la factura. Proveedor por **NIT** (tolera el dígito de verificación); si no existe se crea con un clic desde el borrador.
+- **Artículo sugerido por parecido de nombre** (etapa 1, sin memoria): el usuario lo confirma o lo cambia; al cambiarlo se recalcula cantidad y precio. Las líneas dudosas salen en naranja y hay que corregirlas o pulsar "Está bien" antes de guardar.
+- **Alertas:** total que no cuadra con las líneas (tolerancia $100 por redondeo), precio ±25 % frente a la última compra, factura ya registrada (bloquea el guardado), proveedor nuevo, moneda distinta de COP, fecha futura, crédito sin vencimiento. Las notas crédito y los PDF/fotos sin XML todavía no se cargan.
+- Quién puede: los mismos roles que registran compras (Administrador, Operación, Ventas). Consulta no ve el botón.
+- Pendiente (etapa 2): guardar el XML/PDF como respaldo y recordar los nombres y equivalencias aprendidos.
+
 ## Quién puede hacer qué
 | Rol | Ver | Registrar | Eliminar |
 |---|---|---|---|
@@ -30,10 +40,15 @@ las **Cuentas por Pagar** (si la compra fue a crédito).
 - [ ] Al elegir un artículo se ve su unidad de medida.
 - [ ] Eliminar una compra de una factura con abonos es rechazado con mensaje claro.
 - [ ] Un usuario Operación no ve el botón Eliminar.
+- [ ] (Propuesta 005) Cargar el zip de una factura electrónica muestra el borrador con proveedor, fecha, número y líneas; nada se guarda hasta confirmar.
+- [ ] (Propuesta 005) Colombina AVSA: 22,45 kg, costo $447.877 → ≈ $19.950/kg. Tortilla EURO: costo $29.400 por 4 und → $7.350 por unidad.
+- [ ] (Propuesta 005) Costilla La Riojana: 6,30 kg aunque el XML diga "unidad". El impuesto a la bolsa ($73) queda en el total: $126.073.
+- [ ] (Propuesta 005) Hamburguesa 35 und × 150 g → 5,25 kg a $40.000/kg (artículo en kg). El arroz con peso ambiguo pide confirmar.
+- [ ] (Propuesta 005) Cargar de nuevo una factura ya registrada avisa y no deja guardar. Una factura a crédito (FE564, vence 2027-01-09) crea su Cuenta por Pagar al guardar.
 
 ## Decisiones y su porqué
 - **Límite de tiempo de la transacción = 20 s** (2026-09-28). Una factura real de 12 ítems tardaba ~6 s y superaba el límite por defecto (5 s). Se resolvió validando todos los artículos con una sola consulta antes de abrir la transacción.
 - El número de factura no es único en la base de datos porque una factura real trae varias filas con el mismo número; la validación corre antes de crear el lote.
 
 ## Prueba que la vigila
-Manual (flujo de factura de varios ítems). Las fórmulas de promedio de costo están en `evento.calculations.test.ts`.
+Manual (flujo de factura de varios ítems). Pruebas automáticas de la lectura de la factura y de la conversión de unidades y costo en `apps/api/src/modules/compras/factura.calculations.test.ts` (cifras de facturas reales). Las fórmulas de promedio de costo están en `evento.calculations.test.ts`.

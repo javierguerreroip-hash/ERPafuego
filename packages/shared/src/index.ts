@@ -6,6 +6,7 @@ export * from './catalog/opcion-menu.js';
 export * from './catalog/cliente.js';
 export * from './catalog/proveedor.js';
 export * from './compras/compra.js';
+export * from './compras/factura.js';
 export * from './parametros/tax-rate.js';
 export * from './eventos/evento.js';
 export * from './inventario/inventario.js';

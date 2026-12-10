@@ -1,0 +1,76 @@
+import { z } from 'zod';
+import type { CondicionPago } from './compra.js';
+
+// Propuesta 005 (etapa 1): leer la factura electrónica (XML de la DIAN, sola
+// o dentro del .zip tal como llega del correo) y devolver un BORRADOR de
+// compra para que el usuario lo revise. Nada se guarda aquí: el guardado
+// sigue siendo el de Compras (compraBatchSchema).
+
+export const facturaLeerSchema = z.object({
+  nombreArchivo: z.string().min(1).max(260),
+  // Contenido del archivo (.zip o .xml) en base64.
+  contenidoBase64: z.string().min(1, 'El archivo está vacío').max(8_000_000),
+});
+
+export type FacturaLeerInput = z.infer<typeof facturaLeerSchema>;
+
+// Recalcula cantidad y precio de UNA línea cuando el usuario cambia el
+// artículo del borrador (la unidad del artículo manda).
+export const facturaConvertirSchema = z.object({
+  articuloId: z.string().min(1),
+  descripcion: z.string().max(500),
+  cantidadFactura: z.number().positive(),
+  codigoUnidadFactura: z.string().max(20).default(''),
+  costoLinea: z.number().nonnegative(),
+});
+
+export type FacturaConvertirInput = z.infer<typeof facturaConvertirSchema>;
+
+export interface FacturaConversionDTO {
+  articuloUnidad: string;
+  // null cuando falta información (ej. no se sabe cuánto pesa cada unidad).
+  cantidad: number | null;
+  precioUnitario: number | null;
+  ultimoPrecio: number | null;
+  alertas: string[];
+  requiereConfirmacion: boolean;
+}
+
+export interface FacturaLineaBorradorDTO {
+  descripcion: string;
+  codigoProveedor: string;
+  cantidadFactura: number;
+  // Código de unidad que trae el XML (informativo: no es confiable).
+  codigoUnidadFactura: string;
+  // Valor de la línea con descuentos aplicados e impuestos incluidos.
+  costoLinea: number;
+  // Línea creada por el sistema para impuestos que la factura no asigna a
+  // ninguna línea (ej. impuesto a la bolsa plástica).
+  esImpuestoSinLinea: boolean;
+  // Artículo SUGERIDO por parecido de nombre; el usuario confirma.
+  articuloId: string | null;
+  articuloNombre: string | null;
+  articuloUnidad: string | null;
+  cantidad: number | null;
+  precioUnitario: number | null;
+  ultimoPrecio: number | null;
+  alertas: string[];
+  requiereConfirmacion: boolean;
+}
+
+export interface FacturaBorradorDTO {
+  nombreArchivo: string;
+  numero: string;
+  fecha: string;
+  condicionPago: CondicionPago;
+  fechaVencimiento: string | null;
+  proveedorNombre: string;
+  proveedorNit: string;
+  // null cuando el NIT no está en Proveedores.
+  proveedorId: string | null;
+  yaRegistrada: boolean;
+  totalFactura: number;
+  sumaLineas: number;
+  lineas: FacturaLineaBorradorDTO[];
+  alertas: string[];
+}

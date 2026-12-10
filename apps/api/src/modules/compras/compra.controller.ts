@@ -1,7 +1,8 @@
 import type { NextFunction, Request, Response } from 'express';
-import { compraBatchSchema } from '@erp-afuego/shared';
+import { compraBatchSchema, facturaConvertirSchema, facturaLeerSchema } from '@erp-afuego/shared';
 import { assertDeleteAuthorized } from '../../middleware/delete-auth.js';
 import * as compraService from './compra.service.js';
+import * as facturaService from './factura.service.js';
 
 export async function listHandler(req: Request, res: Response, next: NextFunction) {
   try {
@@ -36,6 +37,25 @@ export async function deleteHandler(req: Request, res: Response, next: NextFunct
     assertDeleteAuthorized(req);
     await compraService.deleteCompra(req.params.id);
     res.status(204).send();
+  } catch (error) {
+    next(error);
+  }
+}
+
+// Propuesta 005: leer la factura electrónica y devolver un borrador (no guarda).
+export async function leerFacturaHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const input = facturaLeerSchema.parse(req.body);
+    res.json(await facturaService.leerFacturaElectronica(input));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function convertirLineaHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const input = facturaConvertirSchema.parse(req.body);
+    res.json(await facturaService.convertirLineaDeFactura(input));
   } catch (error) {
     next(error);
   }

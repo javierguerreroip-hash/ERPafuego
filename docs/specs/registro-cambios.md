@@ -10,6 +10,7 @@ Desde 2026-11-18, cada fila nueva debe enlazar a su ficha.
 
 | Fecha | Cambio | Hash |
 |---|---|---|
+| 2026-12-10 | Propuesta 005 (etapa 1): en Compras, botón "Cargar factura (zip o xml)" que lee la factura electrónica de la DIAN y arma un borrador de compra para revisar (costo con impuesto, conversión de unidades, artículo sugerido, alertas). Ficha 02 | - |
 | 2026-12-10 | Propuesta 005 (solo documentación): registrar compras a partir de la factura electrónica XML, con costo con impuesto incluido, conversión de unidades, diccionario de nombres y alertas. Sin cambios de código | - |
 | 2026-12-10 | Mejora del PDF de cotización: el encabezado muestra el cliente y los textos largos (como la dirección) se parten en varias líneas sin salirse del formato. Ficha 06 | - |
 | 2026-12-10 | Propuesta 004 (etapa 3): al marcar "Ganado" una cotización con varias opciones se elige cuál aceptó el cliente (la venta se arma con esa), se marcan "Elegida / No elegida" y hay PDF completo y PDF de la opción elegida. Ficha 06 | - |

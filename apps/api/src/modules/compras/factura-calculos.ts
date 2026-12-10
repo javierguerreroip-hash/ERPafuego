@@ -1,0 +1,325 @@
+import type { FacturaLeida } from './factura-electronica.js';
+
+// Propuesta 005 (etapa 1) — reglas de costo y de unidades al leer una factura.
+// Lógica pura (sin base de datos) para poder probarla con cifras reales.
+//
+// Regla central: el VALOR de la línea nunca cambia al convertir; solo se
+// convierte la cantidad a la unidad del artículo en el ERP y el precio sale de
+// dividir el costo de la línea (con impuestos y después de descuentos) entre
+// esa cantidad. La unidad la manda el artículo del ERP, no la factura (el
+// código de unidad del XML no es confiable: una costilla de 6,30 kg llega como
+// "unidad").
+
+export type FamiliaUnidad = 'KG' | 'UND' | 'OTRA';
+
+/** Las unidades de los artículos son texto libre ("kg", "Kg", "und", "Unidad"…). */
+export function familiaUnidadArticulo(unidad: string): FamiliaUnidad {
+  const u = normalizarTexto(unidad);
+  if (['kg', 'kgs', 'kilo', 'kilos', 'kilogramo', 'kilogramos'].includes(u)) return 'KG';
+  if (['und', 'unds', 'unid', 'unidad', 'unidades', 'u', 'ud', 'uds'].includes(u)) return 'UND';
+  return 'OTRA';
+}
+
+type FamiliaCodigo = 'KG' | 'GR' | 'LB' | 'UND' | 'DESCONOCIDA';
+
+/** Código de unidad del XML (UN/ECE) → qué dice la factura. Solo informativo. */
+function familiaCodigoFactura(codigo: string): FamiliaCodigo {
+  switch (codigo.toUpperCase()) {
+    case 'KGM':
+    case 'KG':
+    case 'KGS':
+      return 'KG';
+    case 'GRM':
+      return 'GR';
+    case 'LBR':
+    case 'LB':
+      return 'LB';
+    case 'NIU':
+    case '94':
+    case 'EA':
+    case 'C62':
+    case 'UN':
+      return 'UND';
+    default:
+      return 'DESCONOCIDA';
+  }
+}
+
+const KG_POR_LIBRA = 0.5; // la libra comercial colombiana
+
+/** minúsculas, sin tildes, solo letras/números/espacios. */
+export function normalizarTexto(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9.,\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function numeroDePeso(s: string): number {
+  // "1.400" (con 3 decimales exactos tras el punto) es miles; "1,4" es decimal.
+  if (/^\d{1,3}(\.\d{3})+$/.test(s)) return parseFloat(s.replace(/\./g, ''));
+  return parseFloat(s.replace(',', '.'));
+}
+
+export interface PesoDelNombre {
+  // kg por cada unidad de la factura; null si el nombre no dice el peso.
+  kgPorUnidad: number | null;
+  // true si el nombre trae varios pesos o un empaque ("X25 LIB X500 GR",
+  // "12UND x 25gr"): hay que preguntar en lugar de adivinar.
+  ambiguo: boolean;
+}
+
+/** Lee el peso por unidad que viene escrito en la descripción ("150 GR", "1.4kg"). */
+export function leerPesoDelNombre(descripcion: string): PesoDelNombre {
+  const t = normalizarTexto(descripcion);
+  const re = /(\d+(?:[.,]\d+)*)\s*(kilogramos|kilos|kilo|kgs|kg|gramos|grs|gr|g|libras|libra|lbs|lb|lib)\b/g;
+  const pesos: number[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(t)) !== null) {
+    const valor = numeroDePeso(m[1]);
+    if (!Number.isFinite(valor) || valor <= 0) continue;
+    const u = m[2];
+    if (u.startsWith('k')) pesos.push(valor);
+    else if (u.startsWith('l')) pesos.push(valor * KG_POR_LIBRA);
+    else pesos.push(valor / 1000);
+  }
+  const hayEmpaque = /\b\d+\s*(und|unds|unid|unidades|uds|ud|u)\b/.test(t);
+  if (pesos.length === 0) return { kgPorUnidad: null, ambiguo: false };
+  if (pesos.length > 1 || hayEmpaque) return { kgPorUnidad: null, ambiguo: true };
+  return { kgPorUnidad: pesos[0], ambiguo: false };
+}
+
+function redondear(v: number, decimales: number): number {
+  const f = 10 ** decimales;
+  return Math.round(v * f) / f;
+}
+
+/** Variación del precio nuevo frente al último (0,25 = 25 % más caro). */
+export function variacionPrecio(nuevo: number, ultimo: number): number | null {
+  if (!(ultimo > 0)) return null;
+  return (nuevo - ultimo) / ultimo;
+}
+
+export const UMBRAL_ALERTA_PRECIO = 0.25;
+
+export interface ConversionLinea {
+  cantidad: number | null;
+  precioUnitario: number | null;
+  alertas: string[];
+  requiereConfirmacion: boolean;
+}
+
+export interface ConversionEntrada {
+  costoLinea: number;
+  cantidadFactura: number;
+  codigoUnidadFactura: string;
+  descripcion: string;
+  unidadArticulo: string;
+  ultimoPrecio: number;
+}
+
+export function convertirLinea(e: ConversionEntrada): ConversionLinea {
+  const familia = familiaUnidadArticulo(e.unidadArticulo);
+  const codigo = familiaCodigoFactura(e.codigoUnidadFactura);
+  const peso = leerPesoDelNombre(e.descripcion);
+  const alertas: string[] = [];
+  let cantidad: number | null = null;
+  let confirmar = false;
+
+  if (familia === 'UND') {
+    if (codigo === 'KG' || codigo === 'GR' || codigo === 'LB') {
+      confirmar = true;
+      alertas.push(
+        `La factura trae esta línea en peso pero el artículo se maneja por ${e.unidadArticulo}: indica la cantidad en unidades.`,
+      );
+    } else {
+      cantidad = e.cantidadFactura;
+    }
+  } else if (familia === 'KG') {
+    if (codigo === 'KG') {
+      cantidad = e.cantidadFactura;
+    } else if (codigo === 'GR') {
+      cantidad = e.cantidadFactura / 1000;
+    } else if (codigo === 'LB') {
+      cantidad = e.cantidadFactura * KG_POR_LIBRA;
+    } else if (peso.kgPorUnidad !== null) {
+      cantidad = e.cantidadFactura * peso.kgPorUnidad;
+      alertas.push(
+        `Convertido a kg usando el peso del nombre: ${e.cantidadFactura} und × ${redondear(peso.kgPorUnidad, 3)} kg.`,
+      );
+    } else if (peso.ambiguo) {
+      confirmar = true;
+      alertas.push('El nombre trae varios pesos o un empaque: confirma cuántos kg son en total.');
+    } else if (!Number.isInteger(e.cantidadFactura)) {
+      cantidad = e.cantidadFactura;
+      alertas.push(
+        'La factura no indica unidad de peso; se tomó la cantidad como kg. Verifica que sea correcto.',
+      );
+    } else {
+      confirmar = true;
+      alertas.push('La factura no dice cuánto pesa cada unidad: indica los kg totales.');
+    }
+  } else {
+    cantidad = e.cantidadFactura;
+    confirmar = true;
+    alertas.push(
+      `La unidad del artículo (${e.unidadArticulo}) no es kg ni unidad: verifica la cantidad y el precio.`,
+    );
+  }
+
+  if (cantidad !== null && !(cantidad > 0)) cantidad = null;
+  const cantidadFinal = cantidad === null ? null : redondear(cantidad, 3);
+  const precio =
+    cantidadFinal === null ? null : redondear(e.costoLinea / cantidadFinal, 2);
+
+  if (precio !== null && e.ultimoPrecio > 0) {
+    const v = variacionPrecio(precio, e.ultimoPrecio);
+    if (v !== null && Math.abs(v) > UMBRAL_ALERTA_PRECIO) {
+      alertas.push(
+        `El precio es ${Math.round(Math.abs(v) * 100)} % ${v > 0 ? 'mayor' : 'menor'} que el de la última compra. Revisa unidades y cantidad.`,
+      );
+    }
+  }
+
+  return { cantidad: cantidadFinal, precioUnitario: precio, alertas, requiereConfirmacion: confirmar };
+}
+
+// ───────────────────────── Sugerencia de artículo ─────────────────────────
+
+const PALABRAS_VACIAS = new Set([
+  'de', 'del', 'la', 'el', 'los', 'las', 'x', 'y', 'con', 'sin', 'para', 'en', 'por',
+  'und', 'unds', 'unid', 'unidad', 'unidades', 'gr', 'grs', 'g', 'kg', 'kgs', 'lb', 'lib',
+  'lbs', 'ml', 'lt', 'cc',
+]);
+
+function palabrasClave(s: string): Set<string> {
+  const palabras = normalizarTexto(s)
+    .split(' ')
+    .filter((p) => p.length > 1 && !/\d/.test(p) && !PALABRAS_VACIAS.has(p))
+    .map((p) => (p.length > 3 && p.endsWith('s') ? p.slice(0, -1) : p));
+  return new Set(palabras);
+}
+
+/** 0 a 1: qué tan parecido es el texto de la factura al nombre del artículo. */
+export function similitud(a: string, b: string): number {
+  const A = palabrasClave(a);
+  const B = palabrasClave(b);
+  if (A.size === 0 || B.size === 0) return 0;
+  let comunes = 0;
+  for (const p of A) if (B.has(p)) comunes++;
+  if (comunes === 0) return 0;
+  return 0.5 * (comunes / Math.max(A.size, B.size)) + 0.5 * (comunes / Math.min(A.size, B.size));
+}
+
+export interface ArticuloBasico {
+  id: string;
+  name: string;
+  unit: string;
+  lastPurchasePrice: number;
+}
+
+export const UMBRAL_SUGERENCIA = 0.6;
+
+export function sugerirArticulo(
+  descripcion: string,
+  articulos: ArticuloBasico[],
+): ArticuloBasico | null {
+  let mejor: ArticuloBasico | null = null;
+  let mejorPuntaje = 0;
+  for (const a of articulos) {
+    const p = similitud(descripcion, a.name);
+    if (p > mejorPuntaje) {
+      mejorPuntaje = p;
+      mejor = a;
+    }
+  }
+  return mejorPuntaje >= UMBRAL_SUGERENCIA ? mejor : null;
+}
+
+// ───────────────────────────── Proveedor ─────────────────────────────
+
+/** El NIT del XML no trae dígito de verificación; en Proveedores puede traerlo. */
+export function nitCoincide(identificacionProveedor: string, nitFactura: string): boolean {
+  const a = identificacionProveedor.replace(/\D/g, '');
+  const b = nitFactura.replace(/\D/g, '');
+  if (!a || !b) return false;
+  if (a === b) return true;
+  return (a.length === b.length + 1 && a.startsWith(b)) || (b.length === a.length + 1 && b.startsWith(a));
+}
+
+// ───────────────────────────── Armado del borrador ─────────────────────────────
+
+export interface LineaArmada {
+  descripcion: string;
+  codigoProveedor: string;
+  cantidadFactura: number;
+  codigoUnidadFactura: string;
+  costoLinea: number;
+  esImpuestoSinLinea: boolean;
+  articulo: ArticuloBasico | null;
+  conversion: ConversionLinea | null;
+}
+
+export const TOLERANCIA_TOTAL = 100; // pesos; cubre los redondeos de la factura
+
+export function armarLineas(factura: FacturaLeida, articulos: ArticuloBasico[]): LineaArmada[] {
+  const base = factura.lineas.map((l) => ({
+    descripcion: l.descripcion,
+    codigoProveedor: l.codigoProveedor,
+    cantidadFactura: l.cantidad,
+    codigoUnidadFactura: l.codigoUnidad,
+    costoLinea: l.costoLinea,
+    esImpuestoSinLinea: false,
+  }));
+  if (factura.impuestosSinLinea > 0.5) {
+    base.push({
+      descripcion: 'Impuestos de la factura sin línea (ej. impuesto a la bolsa)',
+      codigoProveedor: '',
+      cantidadFactura: 1,
+      codigoUnidadFactura: 'NIU',
+      costoLinea: factura.impuestosSinLinea,
+      esImpuestoSinLinea: true,
+    });
+  }
+
+  return base.map((l) => {
+    const textoBusqueda = l.esImpuestoSinLinea ? 'impuesto bolsa' : l.descripcion;
+    const articulo = sugerirArticulo(textoBusqueda, articulos);
+    const conversion = articulo
+      ? convertirLinea({
+          costoLinea: l.costoLinea,
+          cantidadFactura: l.cantidadFactura,
+          codigoUnidadFactura: l.codigoUnidadFactura,
+          descripcion: l.descripcion,
+          unidadArticulo: articulo.unit,
+          ultimoPrecio: articulo.lastPurchasePrice,
+        })
+      : null;
+    return { ...l, articulo, conversion };
+  });
+}
+
+/** Avisos generales del borrador (total que no cuadra, etc.). */
+export function alertasDeFactura(factura: FacturaLeida, hoy: Date): string[] {
+  const alertas: string[] = [];
+  const diferencia = Math.abs(factura.totalFactura - factura.sumaLineas);
+  if (diferencia > TOLERANCIA_TOTAL) {
+    alertas.push(
+      `El total de la factura no cuadra con la suma de las líneas (diferencia de ${Math.round(diferencia).toLocaleString('es-CO')} pesos). Revisa antes de guardar.`,
+    );
+  }
+  if (factura.moneda !== 'COP') {
+    alertas.push(`La factura viene en ${factura.moneda}, no en pesos colombianos.`);
+  }
+  const fecha = new Date(`${factura.fecha}T12:00:00Z`);
+  if (!Number.isNaN(fecha.getTime()) && fecha.getTime() > hoy.getTime() + 2 * 24 * 3600 * 1000) {
+    alertas.push('La fecha de la factura es futura.');
+  }
+  if (!factura.contado && !factura.fechaVencimiento) {
+    alertas.push('La factura es a crédito pero no trae fecha de vencimiento: ingrésala.');
+  }
+  return alertas;
+}

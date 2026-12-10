@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ARTICULO_CATEGORIAS,
   ARTICULO_CATEGORIA_LABELS,
@@ -10,6 +10,7 @@ import {
   type CompraBatchInput,
   type CompraDTO,
   type CondicionPago,
+  type FacturaBorradorDTO,
   type ProveedorDTO,
 } from '@erp-afuego/shared';
 import { apiFetch } from '../lib/api';
@@ -17,6 +18,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePeriodFilter } from '../hooks/usePeriodFilter';
 import { PeriodPickerControls } from '../components/PeriodPickerControls';
 import { Modal } from '../components/Modal';
+import { FacturaBorradorModal } from '../components/FacturaBorradorModal';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { KpiCard } from '../components/KpiCard';
 import { Field, inputClass } from '../components/Field';
@@ -65,6 +67,12 @@ export function ComprasPage() {
 
   const [deletingCompra, setDeletingCompra] = useState<CompraDTO | null>(null);
 
+  // Propuesta 005: compra leída de la factura electrónica (.zip o .xml).
+  const archivoFacturaRef = useRef<HTMLInputElement>(null);
+  const [leyendoFactura, setLeyendoFactura] = useState(false);
+  const [errorFactura, setErrorFactura] = useState<string | null>(null);
+  const [borrador, setBorrador] = useState<FacturaBorradorDTO | null>(null);
+
   async function loadAll() {
     setLoading(true);
     setError(null);
@@ -109,6 +117,46 @@ export function ComprasPage() {
     setItems([{ ...EMPTY_ITEM }]);
     setFormError(null);
     setShowForm(true);
+  }
+
+  // Lee el archivo (zip/xml) en base64 y pide al servidor el borrador de la compra.
+  async function handleArchivoFactura(file: File) {
+    setErrorFactura(null);
+    if (file.size > 4 * 1024 * 1024) {
+      setErrorFactura('El archivo pesa más de 4 MB.');
+      return;
+    }
+    setLeyendoFactura(true);
+    try {
+      const contenidoBase64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const resultado = String(reader.result ?? '');
+          resolve(resultado.slice(resultado.indexOf(',') + 1));
+        };
+        reader.onerror = () => reject(new Error('No se pudo leer el archivo'));
+        reader.readAsDataURL(file);
+      });
+      const data = await apiFetch<FacturaBorradorDTO>('/compras/factura/leer', {
+        method: 'POST',
+        token,
+        body: { nombreArchivo: file.name, contenidoBase64 },
+      });
+      setBorrador(data);
+    } catch (err) {
+      setErrorFactura(err instanceof Error ? err.message : 'No se pudo leer la factura');
+    } finally {
+      setLeyendoFactura(false);
+      if (archivoFacturaRef.current) archivoFacturaRef.current.value = '';
+    }
+  }
+
+  async function handleBorradorGuardado(created: CompraDTO[]) {
+    setCompras((prev) => [...created, ...prev]);
+    setBorrador(null);
+    // El "último precio de compra" de los artículos afectados cambió — refresca el catálogo.
+    const articulosData = await apiFetch<ArticuloDTO[]>('/articulos', { token });
+    setArticulos(articulosData);
   }
 
   function updateItem(index: number, patch: Partial<ItemRow>) {
@@ -181,18 +229,38 @@ export function ComprasPage() {
           </p>
         </div>
         {!readOnly && (
-          <button
-            onClick={openCreate}
-            className="rounded-md bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700"
-          >
-            Nueva compra
-          </button>
+          <div className="flex items-center gap-2">
+            <input
+              ref={archivoFacturaRef}
+              type="file"
+              accept=".zip,.xml"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void handleArchivoFactura(file);
+              }}
+            />
+            <button
+              onClick={() => archivoFacturaRef.current?.click()}
+              disabled={leyendoFactura}
+              className="rounded-md border border-orange-600 px-4 py-2 text-sm font-medium text-orange-700 hover:bg-orange-50 disabled:opacity-60"
+            >
+              {leyendoFactura ? 'Leyendo factura…' : 'Cargar factura (zip o xml)'}
+            </button>
+            <button
+              onClick={openCreate}
+              className="rounded-md bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700"
+            >
+              Nueva compra
+            </button>
+          </div>
         )}
       </div>
 
       <PeriodPickerControls filter={filter} />
 
       {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
+      {errorFactura && <p className="mb-4 text-sm text-red-600">{errorFactura}</p>}
 
       <div className="mb-4 max-w-xs">
         <KpiCard label="Total de compras" value={totalCompras} highlight />
@@ -452,6 +520,18 @@ export function ComprasPage() {
             </div>
           </div>
         </Modal>
+      )}
+
+      {borrador && (
+        <FacturaBorradorModal
+          borrador={borrador}
+          articulos={articulos}
+          proveedores={proveedores}
+          token={token}
+          onClose={() => setBorrador(null)}
+          onSaved={handleBorradorGuardado}
+          onProveedorCreado={(p) => setProveedores((prev) => [...prev, p])}
+        />
       )}
 
       {deletingCompra && (
