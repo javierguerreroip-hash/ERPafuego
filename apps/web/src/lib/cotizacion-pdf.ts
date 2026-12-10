@@ -117,27 +117,37 @@ async function dibujarPagina(doc: jsPDF, data: CotizacionPdfData, rotulo: string
     }
   }
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(...COLOR_ORANGE);
-  doc.text('FECHA:', headerLabelX, cursorY + 4);
-  doc.text('ASUNTO:', headerLabelX, cursorY + 9);
-  doc.text('LUGAR:', headerLabelX, cursorY + 16);
-  doc.text('INVITADOS:', headerLabelX, cursorY + 21);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(...COLOR_INK);
+  // Datos del evento. Cada valor se parte en las líneas que necesite dentro
+  // del ancho disponible (una dirección larga ya no se sale del formato) y
+  // las filas siguientes bajan lo que haga falta.
   const fechaTexto = new Date(`${data.fecha}T00:00:00`).toLocaleDateString('es-CO', {
     day: '2-digit',
     month: 'long',
     year: 'numeric',
   });
-  doc.text(fechaTexto, headerValueX, cursorY + 4);
-  doc.text(data.asunto, headerValueX, cursorY + 9, { maxWidth: pageW - margin - headerValueX });
-  doc.text(data.lugar, headerValueX, cursorY + 16);
-  doc.text(`${data.numeroPersonas} personas`, headerValueX, cursorY + 21);
+  const valorW = pageW - margin - headerValueX;
+  const filasEncabezado: [string, string][] = [
+    ['FECHA:', fechaTexto],
+    ['CLIENTE:', data.clienteNombre],
+    ['ASUNTO:', data.asunto],
+    ['LUGAR:', data.lugar],
+    ['INVITADOS:', `${data.numeroPersonas} ${data.numeroPersonas === 1 ? 'persona' : 'personas'}`],
+  ];
+  let headerY = cursorY + 4;
+  doc.setFontSize(8);
+  for (const [etiqueta, valor] of filasEncabezado) {
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(...COLOR_ORANGE);
+    doc.text(etiqueta, headerLabelX, headerY);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(...COLOR_INK);
+    const lineas: string[] = doc.splitTextToSize(valor, valorW);
+    doc.text(lineas, headerValueX, headerY);
+    headerY += lineas.length * 3.5 + 1.2;
+  }
 
-  cursorY += 28;
+  // La altura del encabezado crece solo si los textos largos la necesitan.
+  cursorY += Math.max(28, headerY - cursorY);
   doc.setDrawColor(...COLOR_INK);
   doc.setLineWidth(0.2);
   doc.line(margin, cursorY, pageW - margin, cursorY);

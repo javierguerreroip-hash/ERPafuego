@@ -10,6 +10,7 @@ Desde 2026-11-18, cada fila nueva debe enlazar a su ficha.
 
 | Fecha | Cambio | Hash |
 |---|---|---|
+| 2026-12-10 | Mejora del PDF de cotización: el encabezado muestra el cliente y los textos largos (como la dirección) se parten en varias líneas sin salirse del formato. Ficha 06 | - |
 | 2026-12-10 | Propuesta 004 (etapa 3): al marcar "Ganado" una cotización con varias opciones se elige cuál aceptó el cliente (la venta se arma con esa), se marcan "Elegida / No elegida" y hay PDF completo y PDF de la opción elegida. Ficha 06 | - |
 | 2026-12-10 | Mejora: la dirección del cliente se sugiere como dirección del evento (Agenda al ganar y al crear a mano, "Lugar" de la cotización y edición del CRM); se puede completar o cambiar después. Ficha 06 | - |
 | 2026-12-06 | Propuesta 004 (etapas 1 y 2): cotización con hasta 5 opciones en un solo PDF (una página por opción); el CRM muestra el rango de valores. Ficha 06 | - |
