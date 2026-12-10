@@ -704,6 +704,21 @@ export function CRMPage() {
                   onChange={(e) => setGanadoForm({ ...ganadoForm, direccion: e.target.value })}
                   className={inputClass}
                 />
+                {editingGanado.clienteDireccion.trim() &&
+                  ganadoForm.direccion.trim() !== editingGanado.clienteDireccion.trim() && (
+                    <p className="mt-1 text-xs text-neutral-500">
+                      Del cliente: {editingGanado.clienteDireccion}{' '}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setGanadoForm({ ...ganadoForm, direccion: editingGanado.clienteDireccion })
+                        }
+                        className="text-orange-600 hover:underline"
+                      >
+                        Usar esta
+                      </button>
+                    </p>
+                  )}
               </Field>
             </div>
 

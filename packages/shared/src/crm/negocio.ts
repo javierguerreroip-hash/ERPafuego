@@ -58,6 +58,8 @@ export interface NegocioDTO {
   taxRateId: string | null;
   horaServicio: string | null;
   direccion: string | null;
+  // Dirección registrada del cliente (sugerencia para la dirección del evento).
+  clienteDireccion: string;
   createdAt: string;
   updatedAt: string;
 }

@@ -47,6 +47,9 @@ export interface AgendaEventoDTO {
   personaContacto: string;
   telefonoContacto: string;
   direccion: string;
+  // Dirección registrada del cliente: sugerencia para la dirección del evento
+  // (se puede completar o cambiar después).
+  clienteDireccion: string;
   horaServicio: string;
   anticipo: number;
   saldoPendiente: number;
@@ -73,4 +76,6 @@ export interface EventoDisponibleDTO {
   // Vendedor de la venta (viene del CRM) — se precarga en el formulario.
   vendedorId: string | null;
   vendedorNombre: string | null;
+  // Dirección registrada del cliente — se precarga como dirección del evento.
+  clienteDireccion: string;
 }

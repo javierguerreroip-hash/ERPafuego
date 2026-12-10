@@ -40,6 +40,7 @@ function serialize(agenda: AgendaEventoWithRelations) {
     personaContacto: agenda.personaContacto,
     telefonoContacto: agenda.telefonoContacto,
     direccion: agenda.direccion,
+    clienteDireccion: agenda.evento.cliente.direccion,
     horaServicio: agenda.horaServicio,
     anticipo,
     saldoPendiente: calcularSaldoPendiente(valorAntesImpuestos, anticipo),
@@ -96,11 +97,15 @@ export async function listEventosDisponibles() {
     valorAntesImpuestos: Number(e.valorAntesImpuestos),
     vendedorId: e.vendedorId,
     vendedorNombre: e.vendedor?.name ?? null,
+    clienteDireccion: e.cliente.direccion,
   }));
 }
 
 export async function createAgendaEvento(input: AgendaEventoInput, userId: string) {
-  const evento = await prisma.evento.findUnique({ where: { id: input.eventoId } });
+  const evento = await prisma.evento.findUnique({
+    where: { id: input.eventoId },
+    include: { cliente: true },
+  });
   if (!evento) {
     throw new HttpError(404, 'Evento no encontrado');
   }
@@ -114,7 +119,9 @@ export async function createAgendaEvento(input: AgendaEventoInput, userId: strin
       eventoId: input.eventoId,
       personaContacto: input.personaContacto,
       telefonoContacto: input.telefonoContacto,
-      direccion: input.direccion,
+      // Si no se escribe dirección, se sugiere la registrada del cliente
+      // (se puede completar o cambiar después).
+      direccion: input.direccion.trim() ? input.direccion : evento.cliente.direccion,
       horaServicio: input.horaServicio,
       anticipo: input.anticipo,
       observaciones: input.observaciones,

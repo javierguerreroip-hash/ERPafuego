@@ -18,6 +18,7 @@ function round2(value: number): number {
 
 const includeRelations = {
   vendedor: { select: { name: true } },
+  cliente: { select: { direccion: true } },
   evento: {
     include: {
       agenda: true,
@@ -54,6 +55,7 @@ function serialize(negocio: NegocioWithRelations) {
     taxRateId: negocio.evento?.taxRateId ?? null,
     horaServicio: negocio.evento?.agenda?.horaServicio ?? null,
     direccion: negocio.evento?.agenda?.direccion ?? null,
+    clienteDireccion: negocio.cliente?.direccion ?? '',
     createdAt: negocio.createdAt.toISOString(),
     updatedAt: negocio.updatedAt.toISOString(),
   };
@@ -365,6 +367,9 @@ export async function ganarNegocio(id: string, input: GanarNegocioInput, registe
         // hora y la dirección.
         personaContacto: cliente.name,
         telefonoContacto: cliente.telefono,
+        // Dirección registrada del cliente como sugerencia (se completa o
+        // cambia después desde la Agenda).
+        direccion: cliente.direccion,
         observaciones: deCotizacion?.lugar ? `Lugar según la cotización: ${deCotizacion.lugar}` : '',
       },
     });

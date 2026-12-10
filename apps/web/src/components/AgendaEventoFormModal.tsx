@@ -47,6 +47,9 @@ export function AgendaEventoFormModal({
   const [submitting, setSubmitting] = useState(false);
 
   const eventoSeleccionado = eventosDisponibles.find((e) => e.id === eventoId);
+  // Dirección registrada del cliente: se ofrece como sugerencia cuando la
+  // dirección del evento está vacía o es distinta.
+  const direccionSugerida = (editing ? editing.clienteDireccion : eventoSeleccionado?.clienteDireccion) ?? '';
   const vendedorBloqueado = editing
     ? editing.vendedorDeVenta
     : Boolean(eventoSeleccionado?.vendedorId);
@@ -93,9 +96,14 @@ export function AgendaEventoFormModal({
               onChange={(e) => {
                 const id = e.target.value;
                 setEventoId(id);
-                // Precarga el vendedor de la venta (viene del CRM).
+                // Precarga el vendedor de la venta (viene del CRM) y, si aún no hay
+                // dirección, la registrada del cliente como sugerencia.
                 const evento = eventosDisponibles.find((ev) => ev.id === id);
-                setForm((prev) => ({ ...prev, vendedorId: evento?.vendedorId ?? null }));
+                setForm((prev) => ({
+                  ...prev,
+                  vendedorId: evento?.vendedorId ?? null,
+                  direccion: prev.direccion.trim() ? prev.direccion : (evento?.clienteDireccion ?? ''),
+                }));
               }}
               className={inputClass}
             >
@@ -148,6 +156,23 @@ export function AgendaEventoFormModal({
             onChange={(e) => setForm({ ...form, direccion: e.target.value })}
             className={inputClass}
           />
+          {direccionSugerida.trim() && form.direccion.trim() !== direccionSugerida.trim() && (
+            <p className="mt-1 text-xs text-neutral-500">
+              Dirección registrada del cliente: {direccionSugerida}{' '}
+              <button
+                type="button"
+                onClick={() => setForm({ ...form, direccion: direccionSugerida })}
+                className="text-orange-600 hover:underline"
+              >
+                Usar esta
+              </button>
+            </p>
+          )}
+          {!direccionSugerida.trim() && !form.direccion.trim() && (
+            <p className="mt-1 text-xs text-neutral-400">
+              El cliente no tiene dirección registrada; puedes completarla aquí cuando la tengas.
+            </p>
+          )}
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Hora de servicio">

@@ -502,7 +502,16 @@ export function CotizacionesPage() {
               <Field label="Cliente">
                 <select
                   value={form.clienteId}
-                  onChange={(e) => setForm({ ...form, clienteId: e.target.value })}
+                  onChange={(e) => {
+                    // Si aún no se escribió el lugar, se sugiere la dirección
+                    // registrada del cliente (se puede cambiar).
+                    const elegido = clientes.find((c) => c.id === e.target.value);
+                    setForm({
+                      ...form,
+                      clienteId: e.target.value,
+                      lugar: form.lugar.trim() ? form.lugar : (elegido?.direccion ?? ''),
+                    });
+                  }}
                   disabled={negocioCerrado}
                   className={`${inputClass} disabled:bg-neutral-100 disabled:text-neutral-500`}
                 >
