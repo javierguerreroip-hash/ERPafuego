@@ -983,7 +983,8 @@ git push -u origin main
    | `JWT_EXPIRES_IN` | `8h` |
    | `CORS_ORIGIN` | la URL que Netlify te va a asignar (ej. `https://tu-sitio.netlify.app`) — la puedes ajustar después del primer deploy |
    | `VITE_API_URL` | `/api` (con la barra inicial, sin dominio — el frontend le habla a su propio dominio) |
-   | `DELETE_AUTH_PASSWORD` | la contraseña de autorización para eliminar ventas/artículos (post-lanzamiento, 2026-09-10) |
+   | `BANDEJA_API_KEY` | (opcional) clave de 32+ caracteres que usa el Apps Script para dejar facturas en la bandeja de Compras (propuesta 005, etapa 4) |
+| `DELETE_AUTH_PASSWORD` | la contraseña de autorización para eliminar ventas/artículos (post-lanzamiento, 2026-09-10) |
 
 4. Dispara el deploy (**Deploy site**). El build corre `prisma generate`
    automáticamente (ya está como `postinstall` del workspace), aplica

@@ -12,6 +12,9 @@ const envSchema = z.object({
   // del rol del usuario. No tiene valor por defecto a propósito, para que
   // nunca quede un valor plano en el código fuente.
   DELETE_AUTH_PASSWORD: z.string().min(1, 'DELETE_AUTH_PASSWORD es requerida'),
+  // Clave que usa el Apps Script del dueño para dejar facturas en la bandeja
+  // (propuesta 005, etapa 4). Opcional: si no está, esa entrada responde 503.
+  BANDEJA_API_KEY: z.string().min(32, 'BANDEJA_API_KEY debe tener al menos 32 caracteres').optional(),
 });
 
 export const env = envSchema.parse(process.env);
