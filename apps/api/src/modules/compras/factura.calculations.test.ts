@@ -580,6 +580,79 @@ describe('memoria del proveedor (etapa 2)', () => {
   });
 });
 
+describe('peso bruto / neto en el nombre (regla del dueño, 2026-12-11)', () => {
+  it('si el nombre trae peso bruto y neto, se toma el bruto', () => {
+    const r = leerPesoDelNombre('ANILLOS CALAMAR 1000G BRUTO 700G NETO');
+    expect(r.kgPorUnidad).toBeCloseTo(1, 6);
+    expect(r.ambiguo).toBe(false);
+    expect(r.criterio).toBe('BRUTO');
+    expect(leerPesoDelNombre('CAMARON CRUDO 31 35 2000G BRUTO 1400G NETO').kgPorUnidad).toBeCloseTo(2, 6);
+  });
+
+  it('funciona también con la etiqueta delante del peso', () => {
+    const r = leerPesoDelNombre('CAMARON BRUTO 2000G NETO 1400G');
+    expect(r.kgPorUnidad).toBeCloseTo(2, 6);
+    expect(r.criterio).toBe('BRUTO');
+  });
+
+  it('si solo trae el neto, se toma el neto', () => {
+    const r = leerPesoDelNombre('MEJILLON NEGRO 454G NETO');
+    expect(r.kgPorUnidad).toBeCloseTo(0.454, 6);
+    expect(r.criterio).toBeUndefined();
+  });
+
+  it('Distribuidora el Amazonas: anillos 4 bolsas $120.000 → 4 kg a $30.000/kg', () => {
+    const r = convertirLinea({
+      costoLinea: 120000,
+      cantidadFactura: 4,
+      codigoUnidadFactura: 'EA',
+      descripcion: 'ANILLOS CALAMAR 1000G BRUTO 700G NETO',
+      unidadArticulo: 'Kilos',
+      ultimoPrecio: 29999,
+    });
+    expect(r.cantidad).toBe(4);
+    expect(r.precioUnitario).toBe(30000);
+    expect(r.requiereConfirmacion).toBe(false);
+    expect(r.alertas.join(' ')).toMatch(/peso bruto/);
+  });
+
+  it('camarón crudo 2 bolsas $136.000 → 4 kg a $34.000/kg y pelado con cola 1 bolsa $75.000 → 2 kg a $37.500/kg', () => {
+    const crudo = convertirLinea({
+      costoLinea: 136000,
+      cantidadFactura: 2,
+      codigoUnidadFactura: 'EA',
+      descripcion: 'CAMARON CRUDO 31 35 2000G BRUTO 1400G NETO',
+      unidadArticulo: 'Kilos',
+      ultimoPrecio: 0,
+    });
+    expect(crudo.cantidad).toBe(4);
+    expect(crudo.precioUnitario).toBe(34000);
+    const pelado = convertirLinea({
+      costoLinea: 75000,
+      cantidadFactura: 1,
+      codigoUnidadFactura: 'EA',
+      descripcion: 'CAMARON CRUDO PELADO CON COLA 2000G BRUTO 1400G NETO',
+      unidadArticulo: 'Kilos',
+      ultimoPrecio: 0,
+    });
+    expect(pelado.cantidad).toBe(2);
+    expect(pelado.precioUnitario).toBe(37500);
+  });
+
+  it('mejillón 3 unidades de 454 g netos por $28.500 → 1,362 kg', () => {
+    const r = convertirLinea({
+      costoLinea: 28500,
+      cantidadFactura: 3,
+      codigoUnidadFactura: 'EA',
+      descripcion: 'MEJILLON NEGRO 454G NETO',
+      unidadArticulo: 'Kilos',
+      ultimoPrecio: 0,
+    });
+    expect(r.cantidad).toBe(1.362);
+    expect(r.precioUnitario).toBeCloseTo(20925.11, 2);
+  });
+});
+
 describe('marcarLineasYaEnFactura (propuesta 006)', () => {
   it('desmarca las líneas cuyo artículo ya está en la factura registrada y deja las que faltan', () => {
     const r = marcarLineasYaEnFactura(['colombina', 'domicilio', 'bolsa', null], ['colombina', 'domicilio']);

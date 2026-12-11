@@ -82,6 +82,9 @@ export interface PesoDelNombre {
   // true si el nombre trae varios pesos ("X25 LIB X500 GR"): hay que
   // preguntar en lugar de adivinar.
   ambiguo: boolean;
+  // 'BRUTO' cuando el nombre trae peso bruto y neto y se tomó el bruto (regla
+  // del dueño, 2026-12-11). Ausente en los demás casos.
+  criterio?: 'BRUTO';
 }
 
 /**
@@ -93,6 +96,13 @@ export function leerPesoDelNombre(descripcion: string): PesoDelNombre {
   const t = normalizarTexto(descripcion);
   const re = /(\d+(?:[.,]\d+)*)\s*(kilogramos|kilos|kilo|kgs|kg|gramos|grs|gr|g|libras|libra|lbs|lb|lib)\b/g;
   const pesos: number[] = [];
+  // Etiqueta (bruto/neto) de cada peso: "1000G BRUTO 700G NETO" la trae detrás
+  // del peso; "BRUTO 1000G NETO 700G" la trae delante.
+  // Si la primera etiqueta aparece después del primer peso, el estilo es "peso + etiqueta".
+  const posEtiqueta = t.search(/\b(?:bruto|neto)\b/);
+  const primerPeso = new RegExp(re.source).exec(t);
+  const etiquetaDetras = posEtiqueta >= 0 && primerPeso !== null && posEtiqueta > primerPeso.index;
+  const etiquetas: (string | null)[] = [];
   let m: RegExpExecArray | null;
   while ((m = re.exec(t)) !== null) {
     const valor = numeroDePeso(m[1]);
@@ -101,12 +111,24 @@ export function leerPesoDelNombre(descripcion: string): PesoDelNombre {
     if (u.startsWith('k')) pesos.push(valor);
     else if (u.startsWith('l')) pesos.push(valor * KG_POR_LIBRA);
     else pesos.push(valor / 1000);
+    const trozo = etiquetaDetras
+      ? /^\s*(bruto|neto)\b/.exec(t.slice(re.lastIndex))
+      : /(bruto|neto)\s*$/.exec(t.slice(0, m.index));
+    etiquetas.push(trozo ? trozo[1] : null);
   }
   const empaqueTexto = /\b(\d+)\s*(und|unds|unid|unidades|uds|ud)\b/.exec(t);
   const empaque = empaqueTexto ? parseInt(empaqueTexto[1], 10) : 0;
   const unidadesPorEmpaque = empaque > 1 ? empaque : null;
 
   if (pesos.length === 0) return { kgPorUnidad: null, unidadesPorEmpaque, ambiguo: false };
+  // Regla del dueño: si el nombre dice el peso BRUTO, se usa siempre el bruto
+  // (aunque traiga también el neto); si no lo dice, se usa el neto o el único peso.
+  const indicesBruto = etiquetas.flatMap((e, i) => (e === 'bruto' ? [i] : []));
+  if (pesos.length > 1 && indicesBruto.length === 1) {
+    const bruto = pesos[indicesBruto[0]];
+    const kgBruto = unidadesPorEmpaque ? bruto * unidadesPorEmpaque : bruto;
+    return { kgPorUnidad: kgBruto, unidadesPorEmpaque, ambiguo: false, criterio: 'BRUTO' };
+  }
   if (pesos.length > 1) return { kgPorUnidad: null, unidadesPorEmpaque, ambiguo: true };
   const kg = unidadesPorEmpaque ? pesos[0] * unidadesPorEmpaque : pesos[0];
   return { kgPorUnidad: kg, unidadesPorEmpaque, ambiguo: false };
@@ -174,7 +196,7 @@ export function convertirLinea(e: ConversionEntrada): ConversionLinea {
     } else if (peso.kgPorUnidad !== null) {
       cantidad = e.cantidadFactura * peso.kgPorUnidad;
       alertas.push(
-        `Convertido a kg usando el peso del nombre: ${e.cantidadFactura} und × ${redondear(peso.kgPorUnidad, 3)} kg.`,
+        `Convertido a kg usando el peso${peso.criterio === 'BRUTO' ? ' bruto' : ''} del nombre: ${e.cantidadFactura} und × ${redondear(peso.kgPorUnidad, 3)} kg.`,
       );
     } else if (peso.ambiguo) {
       confirmar = true;
