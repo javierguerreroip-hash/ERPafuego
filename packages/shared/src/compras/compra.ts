@@ -62,6 +62,18 @@ export const compraBatchSchema = z
 
 export type CompraBatchInput = z.infer<typeof compraBatchSchema>;
 
+// Propuesta 006: agregar líneas a una factura YA registrada. El encabezado
+// (fecha, condición de pago, vencimiento) no se envía: se toma de la factura.
+export const compraAgregarLineasSchema = z.object({
+  proveedorId: z.string().min(1, 'Selecciona un proveedor'),
+  // Número de factura exactamente como está registrado.
+  facturaNumero: z.string().min(1, 'El número de factura es requerido').max(100),
+  items: z.array(compraItemSchema).min(1, 'Agrega al menos un ítem'),
+  aprendizajes: z.array(compraAprendizajeSchema).max(300).optional(),
+});
+
+export type CompraAgregarLineasInput = z.infer<typeof compraAgregarLineasSchema>;
+
 export interface CompraDTO {
   id: string;
   articuloId: string;

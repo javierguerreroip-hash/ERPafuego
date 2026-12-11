@@ -1,6 +1,6 @@
 # Propuesta 006 · Agregar líneas a una factura ya registrada
 
-**Fecha:** 2026-12-11 · **Módulos:** Compras, Cartera (CxP) · **Estado:** PROPUESTA — el dueño pidió el botón; faltan sus respuestas a las decisiones de abajo. No hay código.
+**Fecha:** 2026-12-11 · **Módulos:** Compras, Cartera (CxP) · **Estado:** APROBADA el 2026-12-11 ("de acuerdo" a las cuatro recomendaciones) y CONSTRUIDA el mismo día, pendiente de verificar en el ERP.
 
 ## Petición del dueño
 > Quiero el botón de agregar líneas (a una factura que ya está registrada).

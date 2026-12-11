@@ -10,6 +10,7 @@ Desde 2026-11-18, cada fila nueva debe enlazar a su ficha.
 
 | Fecha | Cambio | Hash |
 |---|---|---|
+| 2026-12-11 | Propuesta 006: botón "Agregar líneas" en Compras para añadir líneas a una factura ya registrada (encabezado bloqueado, sin tocar lo anterior, la cuenta por pagar crece sola), y oferta de agregar solo las líneas que faltan al cargar el zip de una factura ya registrada. Ficha 02 | - |
 | 2026-12-11 | Propuesta 006 (solo documentación): agregar líneas a una factura de compra ya registrada, sin duplicarla. Sin cambios de código | - |
 | 2026-12-11 | Corrección: el ERP dejaba registrar dos veces la misma factura si el número se escribía distinto ("FE24364" vs "FE 24364"). Ahora la comparación ignora espacios, guiones y mayúsculas, tanto al guardar como en el aviso "ya registrada" de la carga de facturas. Ficha 02 | - |
 | 2026-12-11 | Propuesta 005 (etapa 2): al guardar una compra cargada de factura electrónica, el sistema recuerda por proveedor el artículo y la equivalencia de unidades, y guarda el archivo (zip/xml) como respaldo con "Ver archivo" en Compras. Tablas nuevas `factura_alias` y `factura_archivos`. Ficha 02 | - |

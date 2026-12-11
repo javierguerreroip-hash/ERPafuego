@@ -4,6 +4,7 @@ import {
   ARTICULO_CATEGORIA_LABELS,
   CONDICIONES_PAGO,
   CONDICION_PAGO_LABELS,
+  compraAgregarLineasSchema,
   compraBatchSchema,
   type ArticuloCategoria,
   type ArticuloDTO,
@@ -60,6 +61,8 @@ export function ComprasPage() {
   const [search, setSearch] = useState('');
 
   const [showForm, setShowForm] = useState(false);
+  // Propuesta 006: true cuando el formulario agrega líneas a una factura ya registrada.
+  const [agregandoFactura, setAgregandoFactura] = useState(false);
   const [header, setHeader] = useState(emptyHeader());
   const [items, setItems] = useState<ItemRow[]>([{ ...EMPTY_ITEM }]);
   const [formError, setFormError] = useState<string | null>(null);
@@ -117,7 +120,24 @@ export function ComprasPage() {
 
   const totalCompras = filteredCompras.reduce((sum, c) => sum + c.totalValue, 0);
 
+  // Propuesta 006: abre el formulario con el encabezado de una factura ya
+  // registrada (bloqueado) para agregarle las líneas que faltan.
+  function openAgregarLineas(compra: CompraDTO) {
+    setHeader({
+      proveedorId: compra.proveedorId,
+      fecha: compra.fecha.slice(0, 10),
+      facturaNumero: compra.facturaNumero,
+      condicionPago: compra.condicionPago,
+      fechaVencimiento: compra.fechaVencimiento ? compra.fechaVencimiento.slice(0, 10) : '',
+    });
+    setItems([{ ...EMPTY_ITEM }]);
+    setFormError(null);
+    setAgregandoFactura(true);
+    setShowForm(true);
+  }
+
   function openCreate() {
+    setAgregandoFactura(false);
     setHeader(emptyHeader());
     setItems([{ ...EMPTY_ITEM }]);
     setFormError(null);
@@ -220,7 +240,13 @@ export function ComprasPage() {
       })),
     };
 
-    const parsed = compraBatchSchema.safeParse(payload);
+    const parsed = agregandoFactura
+      ? compraAgregarLineasSchema.safeParse({
+          proveedorId: payload.proveedorId,
+          facturaNumero: payload.facturaNumero,
+          items: payload.items,
+        })
+      : compraBatchSchema.safeParse(payload);
     if (!parsed.success) {
       setFormError(parsed.error.issues[0]?.message ?? 'Datos inválidos');
       return;
@@ -228,11 +254,10 @@ export function ComprasPage() {
 
     setSubmitting(true);
     try {
-      const created = await apiFetch<CompraDTO[]>('/compras', {
-        method: 'POST',
-        body: parsed.data,
-        token,
-      });
+      const created = await apiFetch<CompraDTO[]>(
+        agregandoFactura ? '/compras/agregar-lineas' : '/compras',
+        { method: 'POST', body: parsed.data, token },
+      );
       setCompras((prev) => [...created, ...prev]);
       // El "último precio de compra" de los artículos afectados cambió — refresca el catálogo.
       const articulosData = await apiFetch<ArticuloDTO[]>('/articulos', { token });
@@ -349,6 +374,14 @@ export function ComprasPage() {
                   <td className="px-4 py-2">{formatCOP(compra.totalValue)}</td>
                   <td className="px-4 py-2">
                     {compra.facturaNumero}
+                    {!readOnly && (
+                      <button
+                        onClick={() => openAgregarLineas(compra)}
+                        className="ml-2 text-xs text-orange-600 hover:underline"
+                      >
+                        Agregar líneas
+                      </button>
+                    )}
                     {compra.tieneArchivo && (
                       <button
                         onClick={() => void descargarArchivo(compra)}
@@ -380,13 +413,23 @@ export function ComprasPage() {
       </div>
 
       {showForm && (
-        <Modal title="Nueva compra" onClose={() => setShowForm(false)}>
+        <Modal
+          title={agregandoFactura ? 'Agregar líneas a la factura' : 'Nueva compra'}
+          onClose={() => setShowForm(false)}
+        >
           <div className="space-y-4">
+            {agregandoFactura && (
+              <p className="rounded-md bg-orange-50 px-3 py-2 text-sm text-orange-800">
+                Estás agregando líneas a una factura ya registrada. El encabezado no se puede
+                cambiar y las líneas que ya están guardadas no se tocan.
+              </p>
+            )}
             <div className="grid grid-cols-2 gap-3">
               <Field label="Proveedor">
                 <select
                   value={header.proveedorId}
                   onChange={(e) => setHeader({ ...header, proveedorId: e.target.value })}
+                  disabled={agregandoFactura}
                   className={inputClass}
                 >
                   <option value="">Selecciona…</option>
@@ -402,6 +445,7 @@ export function ComprasPage() {
                   type="date"
                   value={header.fecha}
                   onChange={(e) => setHeader({ ...header, fecha: e.target.value })}
+                  disabled={agregandoFactura}
                   className={inputClass}
                 />
               </Field>
@@ -409,6 +453,7 @@ export function ComprasPage() {
                 <input
                   value={header.facturaNumero}
                   onChange={(e) => setHeader({ ...header, facturaNumero: e.target.value })}
+                  disabled={agregandoFactura}
                   className={inputClass}
                 />
               </Field>
@@ -418,6 +463,7 @@ export function ComprasPage() {
                   onChange={(e) =>
                     setHeader({ ...header, condicionPago: e.target.value as CondicionPago })
                   }
+                  disabled={agregandoFactura}
                   className={inputClass}
                 >
                   {CONDICIONES_PAGO.map((c) => (
@@ -433,6 +479,7 @@ export function ComprasPage() {
                     type="date"
                     value={header.fechaVencimiento}
                     onChange={(e) => setHeader({ ...header, fechaVencimiento: e.target.value })}
+                    disabled={agregandoFactura}
                     className={inputClass}
                   />
                 </Field>
@@ -552,7 +599,11 @@ export function ComprasPage() {
                 disabled={submitting}
                 className="rounded-md bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700 disabled:opacity-60"
               >
-                {submitting ? 'Guardando…' : 'Guardar compra'}
+                {submitting
+                  ? 'Guardando…'
+                  : agregandoFactura
+                    ? 'Agregar líneas'
+                    : 'Guardar compra'}
               </button>
             </div>
           </div>

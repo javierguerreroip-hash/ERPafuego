@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { FULL_ACCESS_ROLES, READ_ACCESS_ROLES } from '@erp-afuego/shared';
 import { requireAuth, requireRole } from '../../middleware/auth.middleware.js';
 import {
+  agregarLineasHandler,
   archivoFacturaHandler,
   convertirLineaHandler,
   createHandler,
@@ -17,6 +18,7 @@ compraRouter.use(requireAuth);
 compraRouter.get('/', requireRole(...READ_ACCESS_ROLES), listHandler);
 compraRouter.get('/factura-archivo', requireRole(...READ_ACCESS_ROLES), archivoFacturaHandler);
 compraRouter.post('/', requireRole(...FULL_ACCESS_ROLES), createHandler);
+compraRouter.post('/agregar-lineas', requireRole(...FULL_ACCESS_ROLES), agregarLineasHandler);
 compraRouter.post('/factura/leer', requireRole(...FULL_ACCESS_ROLES), leerFacturaHandler);
 compraRouter.post('/factura/convertir', requireRole(...FULL_ACCESS_ROLES), convertirLineaHandler);
 // Borrar una compra (post-lanzamiento, 2026-09-22) es más sensible que

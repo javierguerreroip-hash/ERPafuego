@@ -403,6 +403,19 @@ export function armarLineas(
   });
 }
 
+/**
+ * Propuesta 006: al cargar una factura que ya está registrada, las líneas cuyo
+ * artículo ya está en esa factura se marcan para no repetirlas (el usuario
+ * puede volver a marcarlas si el mismo artículo aparece dos veces).
+ */
+export function marcarLineasYaEnFactura(
+  articuloIdsDeLasLineas: (string | null)[],
+  articuloIdsRegistrados: string[],
+): boolean[] {
+  const registrados = new Set(articuloIdsRegistrados);
+  return articuloIdsDeLasLineas.map((id) => id !== null && registrados.has(id));
+}
+
 /** Avisos generales del borrador (total que no cuadra, etc.). */
 export function alertasDeFactura(factura: FacturaLeida, hoy: Date): string[] {
   const alertas: string[] = [];

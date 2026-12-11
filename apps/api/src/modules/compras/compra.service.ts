@@ -1,5 +1,5 @@
 import type { Prisma } from '@prisma/client';
-import type { CompraBatchInput } from '@erp-afuego/shared';
+import type { CompraAgregarLineasInput, CompraBatchInput } from '@erp-afuego/shared';
 import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../middleware/error.middleware.js';
 import { normalizarNumeroFactura, normalizarTexto } from './factura-calculos.js';
@@ -65,7 +65,13 @@ export async function listCompras(filters: {
   return compras.map((c) => serialize(c, conArchivo.has(`${c.proveedorId}|${c.facturaNumero}`)));
 }
 
-export async function createCompraBatch(input: CompraBatchInput, registeredById: string) {
+export async function createCompraBatch(
+  input: CompraBatchInput,
+  registeredById: string,
+  // Propuesta 006: al agregar líneas a una factura ya registrada, el número
+  // repetido es lo esperado y no se bloquea.
+  opciones: { agregarAFacturaExistente?: boolean } = {},
+) {
   const proveedor = await prisma.proveedor.findUnique({ where: { id: input.proveedorId } });
   if (!proveedor) {
     throw new HttpError(404, 'Proveedor no encontrado');
@@ -81,7 +87,9 @@ export async function createCompraBatch(input: CompraBatchInput, registeredById:
   // "FE 24364" son la misma factura (corregido 2026-12-11: antes se comparaba
   // letra por letra y una factura se podía registrar dos veces).
   const clave = normalizarNumeroFactura(input.facturaNumero);
-  const numerosDelProveedor = await prisma.compra.findMany({
+  const numerosDelProveedor = opciones.agregarAFacturaExistente
+    ? []
+    : await prisma.compra.findMany({
     where: { proveedorId: input.proveedorId },
     select: { facturaNumero: true },
     distinct: ['facturaNumero'],
@@ -237,6 +245,43 @@ async function recordarAprendizajes(input: CompraBatchInput) {
   } catch (error) {
     console.error('No se pudo recordar el aprendizaje de la factura', error);
   }
+}
+
+/**
+ * Propuesta 006: agrega líneas a una factura ya registrada, con el encabezado
+ * de esa factura (proveedor, número, fecha, condición y vencimiento). No toca
+ * las líneas existentes; si es a crédito, su cuenta por pagar crece sola porque
+ * se calcula con la suma de las líneas.
+ */
+export async function agregarLineasAFactura(
+  input: CompraAgregarLineasInput,
+  registeredById: string,
+) {
+  const base = await prisma.compra.findFirst({
+    where: { proveedorId: input.proveedorId, facturaNumero: input.facturaNumero },
+    orderBy: { createdAt: 'asc' },
+  });
+  if (!base) {
+    throw new HttpError(404, 'Esa factura no está registrada: usa "Nueva compra".');
+  }
+  const created = await createCompraBatch(
+    {
+      proveedorId: input.proveedorId,
+      fecha: base.fecha.toISOString(),
+      facturaNumero: base.facturaNumero,
+      condicionPago: base.condicionPago,
+      fechaVencimiento: base.fechaVencimiento ? base.fechaVencimiento.toISOString() : null,
+      items: input.items,
+      aprendizajes: input.aprendizajes,
+    },
+    registeredById,
+    { agregarAFacturaExistente: true },
+  );
+  const tieneArchivo =
+    (await prisma.facturaArchivo.count({
+      where: { proveedorId: input.proveedorId, facturaNumero: base.facturaNumero },
+    })) > 0;
+  return created.map((c) => ({ ...c, tieneArchivo }));
 }
 
 /** Archivo de respaldo de una factura (zip/xml) para descargarlo. */

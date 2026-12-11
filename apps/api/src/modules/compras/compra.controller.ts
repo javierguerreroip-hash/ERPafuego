@@ -1,5 +1,10 @@
 import type { NextFunction, Request, Response } from 'express';
-import { compraBatchSchema, facturaConvertirSchema, facturaLeerSchema } from '@erp-afuego/shared';
+import {
+  compraAgregarLineasSchema,
+  compraBatchSchema,
+  facturaConvertirSchema,
+  facturaLeerSchema,
+} from '@erp-afuego/shared';
 import { assertDeleteAuthorized } from '../../middleware/delete-auth.js';
 import * as compraService from './compra.service.js';
 import * as facturaService from './factura.service.js';
@@ -27,6 +32,16 @@ export async function createHandler(req: Request, res: Response, next: NextFunct
     const input = compraBatchSchema.parse(req.body);
     const registeredById = req.user!.sub;
     res.status(201).json(await compraService.createCompraBatch(input, registeredById));
+  } catch (error) {
+    next(error);
+  }
+}
+
+// Propuesta 006: agregar líneas a una factura ya registrada.
+export async function agregarLineasHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const input = compraAgregarLineasSchema.parse(req.body);
+    res.status(201).json(await compraService.agregarLineasAFactura(input, req.user!.sub));
   } catch (error) {
     next(error);
   }

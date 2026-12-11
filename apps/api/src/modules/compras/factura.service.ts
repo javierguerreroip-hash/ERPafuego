@@ -10,6 +10,7 @@ import {
   alertasDeFactura,
   armarLineas,
   convertirLinea,
+  marcarLineasYaEnFactura,
   nitCoincide,
   normalizarNumeroFactura,
 } from './factura-calculos.js';
@@ -48,15 +49,35 @@ export async function leerFacturaElectronica(input: FacturaLeerInput): Promise<F
   const proveedor = proveedores.find((p) => nitCoincide(p.identificacion, factura.proveedorNit));
   // Se compara sin espacios ni guiones: "FE24364" y "FE 24364" son la misma factura.
   const claveFactura = normalizarNumeroFactura(factura.numero);
-  const yaRegistrada = proveedor
+  // Propuesta 006: líneas ya registradas de esta factura (para ofrecer agregar
+  // solo las que faltan).
+  const comprasDeLaFactura = proveedor
     ? (
         await prisma.compra.findMany({
           where: { proveedorId: proveedor.id },
-          select: { facturaNumero: true },
-          distinct: ['facturaNumero'],
+          select: {
+            facturaNumero: true,
+            articuloId: true,
+            fecha: true,
+            condicionPago: true,
+            fechaVencimiento: true,
+          },
+          orderBy: { createdAt: 'asc' },
         })
-      ).some((c) => normalizarNumeroFactura(c.facturaNumero) === claveFactura)
-    : false;
+      ).filter((c) => normalizarNumeroFactura(c.facturaNumero) === claveFactura)
+    : [];
+  const yaRegistrada = comprasDeLaFactura.length > 0;
+  const primera = comprasDeLaFactura[0];
+  const facturaRegistrada = primera
+    ? {
+        facturaNumero: primera.facturaNumero,
+        fecha: primera.fecha.toISOString(),
+        condicionPago: primera.condicionPago,
+        fechaVencimiento: primera.fechaVencimiento
+          ? primera.fechaVencimiento.toISOString()
+          : null,
+      }
+    : null;
 
   // Memoria (etapa 2): lo que ya se confirmó antes para este proveedor.
   const aliasesGuardados = proveedor
@@ -79,10 +100,16 @@ export async function leerFacturaElectronica(input: FacturaLeerInput): Promise<F
     })),
   );
 
+  // Se desmarcan las líneas cuyo artículo ya está en la factura registrada.
+  const yaEnFactura = marcarLineasYaEnFactura(
+    lineas.map((l) => (l.articulo ? l.articulo.id : null)),
+    comprasDeLaFactura.map((c) => c.articuloId),
+  );
+
   const alertas = alertasDeFactura(factura, new Date());
   if (yaRegistrada) {
     alertas.unshift(
-      `La factura ${factura.numero} de este proveedor ya está registrada en Compras: no se puede guardar otra vez.`,
+      `La factura ${factura.numero} de este proveedor ya está registrada en Compras: no se puede guardar otra vez. Solo puedes agregarle las líneas que falten.`,
     );
   }
   if (!proveedor) {
@@ -101,10 +128,12 @@ export async function leerFacturaElectronica(input: FacturaLeerInput): Promise<F
     proveedorNit: factura.proveedorNit,
     proveedorId: proveedor ? proveedor.id : null,
     yaRegistrada,
+    facturaRegistrada,
     totalFactura: factura.totalFactura,
     sumaLineas: factura.sumaLineas,
     alertas,
-    lineas: lineas.map((l) => ({
+    lineas: lineas.map((l, i) => ({
+      yaEnFactura: yaEnFactura[i],
       descripcion: l.descripcion,
       codigoProveedor: l.codigoProveedor,
       cantidadFactura: l.cantidadFactura,

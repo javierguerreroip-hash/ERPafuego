@@ -54,6 +54,9 @@ export interface FacturaLineaBorradorDTO {
   // El artículo viene de compras anteriores de este proveedor (no es una
   // sugerencia por parecido de nombre).
   recordado: boolean;
+  // Propuesta 006: el artículo de esta línea ya está en la factura registrada
+  // (se desmarca para no repetirlo al agregar las líneas que faltan).
+  yaEnFactura: boolean;
   // Equivalencia recordada (unidades del artículo por unidad de la factura).
   equivalencia: number | null;
   cantidad: number | null;
@@ -74,6 +77,14 @@ export interface FacturaBorradorDTO {
   // null cuando el NIT no está en Proveedores.
   proveedorId: string | null;
   yaRegistrada: boolean;
+  // Propuesta 006: datos de la factura ya registrada (null si no existe), para
+  // agregarle las líneas que faltan con su mismo encabezado.
+  facturaRegistrada: {
+    facturaNumero: string;
+    fecha: string;
+    condicionPago: CondicionPago;
+    fechaVencimiento: string | null;
+  } | null;
   totalFactura: number;
   sumaLineas: number;
   lineas: FacturaLineaBorradorDTO[];

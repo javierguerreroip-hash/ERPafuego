@@ -4,6 +4,7 @@ import {
   ARTICULO_CATEGORIA_LABELS,
   CONDICIONES_PAGO,
   CONDICION_PAGO_LABELS,
+  compraAgregarLineasSchema,
   compraBatchSchema,
   type ArticuloCategoria,
   type ArticuloDTO,
@@ -91,7 +92,9 @@ export function FacturaBorradorModal({
   });
   const [lineas, setLineas] = useState<LineaState[]>(
     borrador.lineas.map((l) => ({
-      incluir: true,
+      // Si la factura ya está registrada, solo se marcan las líneas cuyo artículo
+      // aún no está en ella (propuesta 006).
+      incluir: !l.yaEnFactura,
       descripcion: l.descripcion,
       codigoProveedor: l.codigoProveedor,
       codigoUnidadFactura: l.codigoUnidadFactura,
@@ -206,7 +209,7 @@ export function FacturaBorradorModal({
 
   async function handleSave() {
     setError(null);
-    if (borrador.yaRegistrada) {
+    if (borrador.yaRegistrada && !borrador.facturaRegistrada) {
       setError('Esta factura ya está registrada para este proveedor.');
       return;
     }
@@ -241,6 +244,36 @@ export function FacturaBorradorModal({
         })),
       archivo,
     };
+    // Factura ya registrada: se agregan solo las líneas que faltan, con el
+    // encabezado de la factura existente (propuesta 006).
+    const agregando = borrador.yaRegistrada && borrador.facturaRegistrada !== null;
+    if (agregando && borrador.facturaRegistrada) {
+      const agregar = compraAgregarLineasSchema.safeParse({
+        proveedorId: payload.proveedorId,
+        facturaNumero: borrador.facturaRegistrada.facturaNumero,
+        items: payload.items,
+        aprendizajes: payload.aprendizajes,
+      });
+      if (!agregar.success) {
+        setError(agregar.error.issues[0]?.message ?? 'Datos inválidos');
+        return;
+      }
+      setSubmitting(true);
+      try {
+        const created = await apiFetch<CompraDTO[]>('/compras/agregar-lineas', {
+          method: 'POST',
+          body: agregar.data,
+          token,
+        });
+        onSaved(created);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Error al agregar las líneas');
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     const parsed = compraBatchSchema.safeParse(payload);
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? 'Datos inválidos');
@@ -505,10 +538,14 @@ export function FacturaBorradorModal({
           </button>
           <button
             onClick={handleSave}
-            disabled={submitting || borrador.yaRegistrada}
+            disabled={submitting || (borrador.yaRegistrada && !borrador.facturaRegistrada)}
             className="rounded-md bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700 disabled:opacity-60"
           >
-            {submitting ? 'Guardando…' : 'Guardar compra'}
+            {submitting
+              ? 'Guardando…'
+              : borrador.yaRegistrada
+                ? 'Agregar líneas a la factura'
+                : 'Guardar compra'}
           </button>
         </div>
       </div>

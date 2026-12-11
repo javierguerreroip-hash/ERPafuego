@@ -8,6 +8,7 @@ import {
   convertirLinea,
   familiaUnidadArticulo,
   leerPesoDelNombre,
+  marcarLineasYaEnFactura,
   nitCoincide,
   normalizarNumeroFactura,
   normalizarTexto,
@@ -576,6 +577,17 @@ describe('memoria del proveedor (etapa 2)', () => {
     expect(r.cantidad).toBe(25);
     expect(r.alertas.join(' ')).toMatch(/Equivalencia recordada/);
     expect(r.alertas.join(' ')).toMatch(/130 %/);
+  });
+});
+
+describe('marcarLineasYaEnFactura (propuesta 006)', () => {
+  it('desmarca las líneas cuyo artículo ya está en la factura registrada y deja las que faltan', () => {
+    const r = marcarLineasYaEnFactura(['colombina', 'domicilio', 'bolsa', null], ['colombina', 'domicilio']);
+    expect(r).toEqual([true, true, false, false]);
+  });
+
+  it('con una factura sin líneas registradas no marca ninguna', () => {
+    expect(marcarLineasYaEnFactura(['a', 'b'], [])).toEqual([false, false]);
   });
 });
 
