@@ -128,6 +128,7 @@ export async function leerFacturaElectronica(input: FacturaLeerInput): Promise<F
     proveedorNit: factura.proveedorNit,
     proveedorId: proveedor ? proveedor.id : null,
     yaRegistrada,
+    articulosEnFactura: [...new Set(comprasDeLaFactura.map((c) => c.articuloId))],
     facturaRegistrada,
     totalFactura: factura.totalFactura,
     sumaLineas: factura.sumaLineas,

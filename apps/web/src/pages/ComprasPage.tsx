@@ -12,6 +12,7 @@ import {
   type CompraDTO,
   type CondicionPago,
   type FacturaBorradorDTO,
+  type FacturaEstadoDTO,
   type ProveedorDTO,
 } from '@erp-afuego/shared';
 import { apiFetch } from '../lib/api';
@@ -239,6 +240,49 @@ export function ComprasPage() {
         unitPrice: Number(item.unitPrice),
       })),
     };
+
+    // Propuesta 006: avisos antes de agregar líneas a una factura ya registrada.
+    if (agregandoFactura) {
+      const delaFactura = compras.filter(
+        (c) => c.proveedorId === header.proveedorId && c.facturaNumero === header.facturaNumero,
+      );
+      const repetidos = [
+        ...new Set(
+          payload.items
+            .map((i) => delaFactura.find((c) => c.articuloId === i.articuloId))
+            .filter((c): c is CompraDTO => Boolean(c))
+            .map((c) => c.articuloNombre),
+        ),
+      ];
+      if (
+        repetidos.length > 0 &&
+        !window.confirm(
+          `Esta factura ya tiene: ${repetidos.join(', ')}. ¿Quieres agregar esa línea otra vez?`,
+        )
+      ) {
+        return;
+      }
+      if (header.condicionPago === 'CREDITO') {
+        try {
+          const estado = await apiFetch<FacturaEstadoDTO>(
+            `/compras/factura-estado?proveedorId=${encodeURIComponent(header.proveedorId)}&facturaNumero=${encodeURIComponent(header.facturaNumero)}`,
+            { token },
+          );
+          if (estado.pagada) {
+            const agregado = payload.items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
+            if (
+              !window.confirm(
+                `Esta factura a crédito ya estaba pagada (${formatCOP(estado.abonado)} abonados). Al agregar estas líneas (${formatCOP(agregado)}) quedará un saldo pendiente de ${formatCOP(agregado)} en Cartera. ¿Quieres continuar?`,
+              )
+            ) {
+              return;
+            }
+          }
+        } catch {
+          // Si no se puede consultar el estado, se sigue: es solo un aviso.
+        }
+      }
+    }
 
     const parsed = agregandoFactura
       ? compraAgregarLineasSchema.safeParse({

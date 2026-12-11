@@ -79,6 +79,8 @@ export interface FacturaBorradorDTO {
   yaRegistrada: boolean;
   // Propuesta 006: datos de la factura ya registrada (null si no existe), para
   // agregarle las líneas que faltan con su mismo encabezado.
+  // Artículos que ya tiene la factura registrada (para avisar si se repite uno).
+  articulosEnFactura: string[];
   facturaRegistrada: {
     facturaNumero: string;
     fecha: string;

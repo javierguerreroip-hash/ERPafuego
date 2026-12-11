@@ -1,5 +1,9 @@
 import type { Prisma } from '@prisma/client';
-import type { CompraAgregarLineasInput, CompraBatchInput } from '@erp-afuego/shared';
+import type {
+  CompraAgregarLineasInput,
+  CompraBatchInput,
+  FacturaEstadoDTO,
+} from '@erp-afuego/shared';
 import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../middleware/error.middleware.js';
 import { normalizarNumeroFactura, normalizarTexto } from './factura-calculos.js';
@@ -282,6 +286,29 @@ export async function agregarLineasAFactura(
       where: { proveedorId: input.proveedorId, facturaNumero: base.facturaNumero },
     })) > 0;
   return created.map((c) => ({ ...c, tieneArchivo }));
+}
+
+/**
+ * Propuesta 006: estado de pago de una factura, para avisar antes de agregarle
+ * líneas. Una factura de contado no tiene cuenta por pagar.
+ */
+export async function getEstadoFactura(
+  proveedorId: string,
+  facturaNumero: string,
+): Promise<FacturaEstadoDTO> {
+  const compras = await prisma.compra.findMany({ where: { proveedorId, facturaNumero } });
+  if (compras.length === 0) throw new HttpError(404, 'Factura no encontrada');
+  const valorFactura = Math.round(compras.reduce((s, c) => s + Number(c.totalValue), 0) * 100) / 100;
+  const cuenta = await prisma.cuentaPorPagar.findUnique({
+    where: { proveedorId_facturaNumero: { proveedorId, facturaNumero } },
+    include: { abonos: true },
+  });
+  if (!cuenta) {
+    return { esCredito: false, valorFactura, abonado: 0, saldoPendiente: 0, pagada: false };
+  }
+  const abonado = Math.round(cuenta.abonos.reduce((s, a) => s + Number(a.valor), 0) * 100) / 100;
+  const saldoPendiente = Math.max(0, Math.round((valorFactura - abonado) * 100) / 100);
+  return { esCredito: true, valorFactura, abonado, saldoPendiente, pagada: saldoPendiente <= 0 };
 }
 
 /** Archivo de respaldo de una factura (zip/xml) para descargarlo. */

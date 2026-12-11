@@ -37,6 +37,21 @@ export async function createHandler(req: Request, res: Response, next: NextFunct
   }
 }
 
+// Propuesta 006: estado de pago de una factura (para avisar antes de agregarle líneas).
+export async function estadoFacturaHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const proveedorId = typeof req.query.proveedorId === 'string' ? req.query.proveedorId : '';
+    const facturaNumero = typeof req.query.facturaNumero === 'string' ? req.query.facturaNumero : '';
+    if (!proveedorId || !facturaNumero) {
+      res.status(400).json({ message: 'Faltan el proveedor y el número de factura' });
+      return;
+    }
+    res.json(await compraService.getEstadoFactura(proveedorId, facturaNumero));
+  } catch (error) {
+    next(error);
+  }
+}
+
 // Propuesta 006: agregar líneas a una factura ya registrada.
 export async function agregarLineasHandler(req: Request, res: Response, next: NextFunction) {
   try {

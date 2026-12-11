@@ -72,6 +72,16 @@ export const compraAgregarLineasSchema = z.object({
   aprendizajes: z.array(compraAprendizajeSchema).max(300).optional(),
 });
 
+// Propuesta 006: estado de pago de una factura (para avisar antes de agregarle líneas).
+export interface FacturaEstadoDTO {
+  esCredito: boolean;
+  valorFactura: number;
+  abonado: number;
+  saldoPendiente: number;
+  // A crédito y sin saldo pendiente (ya estaba pagada).
+  pagada: boolean;
+}
+
 export type CompraAgregarLineasInput = z.infer<typeof compraAgregarLineasSchema>;
 
 export interface CompraDTO {

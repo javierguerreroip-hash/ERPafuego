@@ -6,6 +6,7 @@ import {
   archivoFacturaHandler,
   convertirLineaHandler,
   createHandler,
+  estadoFacturaHandler,
   deleteHandler,
   leerFacturaHandler,
   listHandler,
@@ -16,6 +17,7 @@ export const compraRouter = Router();
 compraRouter.use(requireAuth);
 
 compraRouter.get('/', requireRole(...READ_ACCESS_ROLES), listHandler);
+compraRouter.get('/factura-estado', requireRole(...READ_ACCESS_ROLES), estadoFacturaHandler);
 compraRouter.get('/factura-archivo', requireRole(...READ_ACCESS_ROLES), archivoFacturaHandler);
 compraRouter.post('/', requireRole(...FULL_ACCESS_ROLES), createHandler);
 compraRouter.post('/agregar-lineas', requireRole(...FULL_ACCESS_ROLES), agregarLineasHandler);

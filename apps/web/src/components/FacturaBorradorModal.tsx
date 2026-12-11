@@ -13,6 +13,7 @@ import {
   type CondicionPago,
   type FacturaBorradorDTO,
   type FacturaConversionDTO,
+  type FacturaEstadoDTO,
   type ProveedorDTO,
 } from '@erp-afuego/shared';
 import { apiFetch } from '../lib/api';
@@ -43,6 +44,8 @@ interface LineaState {
   sugerido: boolean;
   // El artículo viene de la memoria del proveedor.
   recordado: boolean;
+  // El artículo elegido ya está en la factura registrada (propuesta 006).
+  repetida: boolean;
   // Cantidad que calculó el sistema (null = no pudo) y equivalencia recordada:
   // sirven para saber si el usuario corrigió la cantidad y recordarlo.
   cantidadAuto: number | null;
@@ -110,6 +113,7 @@ export function FacturaBorradorModal({
       confirmar: l.requiereConfirmacion,
       sugerido: l.articuloId !== null && !l.recordado,
       recordado: l.recordado,
+      repetida: l.yaEnFactura,
       cantidadAuto: l.cantidad,
       equivalenciaActual: l.equivalencia,
       cargando: false,
@@ -140,12 +144,22 @@ export function FacturaBorradorModal({
         confirmar: true,
         sugerido: false,
         recordado: false,
+        repetida: false,
         cantidadAuto: null,
         equivalenciaActual: null,
       });
       return;
     }
-    actualizar(index, { articuloId, sugerido: false, recordado: false, cargando: true });
+    // Si ese artículo ya está en la factura registrada, la línea se desmarca y se avisa.
+    const repetida = borrador.articulosEnFactura.includes(articuloId);
+    actualizar(index, {
+      articuloId,
+      sugerido: false,
+      recordado: false,
+      repetida,
+      ...(repetida ? { incluir: false } : {}),
+      cargando: true,
+    });
     try {
       const r = await apiFetch<FacturaConversionDTO>('/compras/factura/convertir', {
         method: 'POST',
@@ -248,6 +262,24 @@ export function FacturaBorradorModal({
     // encabezado de la factura existente (propuesta 006).
     const agregando = borrador.yaRegistrada && borrador.facturaRegistrada !== null;
     if (agregando && borrador.facturaRegistrada) {
+      // Aviso: factura a crédito que ya estaba pagada → quedará saldo pendiente.
+      if (borrador.facturaRegistrada.condicionPago === 'CREDITO') {
+        try {
+          const estado = await apiFetch<FacturaEstadoDTO>(
+            `/compras/factura-estado?proveedorId=${encodeURIComponent(payload.proveedorId)}&facturaNumero=${encodeURIComponent(borrador.facturaRegistrada.facturaNumero)}`,
+            { token },
+          );
+          if (estado.pagada) {
+            const agregado = payload.items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
+            const seguir = window.confirm(
+              `Esta factura a crédito ya estaba pagada (${formatCOP(estado.abonado)} abonados). Al agregar estas líneas (${formatCOP(agregado)}) quedará un saldo pendiente de ${formatCOP(agregado)} en Cartera. ¿Quieres continuar?`,
+            );
+            if (!seguir) return;
+          }
+        } catch {
+          // Si no se puede consultar el estado, se sigue: es solo un aviso.
+        }
+      }
       const agregar = compraAgregarLineasSchema.safeParse({
         proveedorId: payload.proveedorId,
         facturaNumero: borrador.facturaRegistrada.facturaNumero,
@@ -443,6 +475,13 @@ export function FacturaBorradorModal({
                     Incluir
                   </label>
                 </div>
+
+                {l.repetida && (
+                  <p className="mt-1 text-xs text-orange-700">
+                    Este artículo ya está en la factura registrada, por eso la línea quedó sin
+                    incluir. Márcala solo si la factura trae ese artículo dos veces.
+                  </p>
+                )}
 
                 {l.incluir && (
                   <>
