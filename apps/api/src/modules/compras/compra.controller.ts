@@ -7,6 +7,7 @@ import {
 } from '@erp-afuego/shared';
 import { assertDeleteAuthorized } from '../../middleware/delete-auth.js';
 import * as compraService from './compra.service.js';
+import * as bandejaService from './bandeja.service.js';
 import * as facturaService from './factura.service.js';
 
 export async function listHandler(req: Request, res: Response, next: NextFunction) {
@@ -32,6 +33,41 @@ export async function createHandler(req: Request, res: Response, next: NextFunct
     const input = compraBatchSchema.parse(req.body);
     const registeredById = req.user!.sub;
     res.status(201).json(await compraService.createCompraBatch(input, registeredById));
+  } catch (error) {
+    next(error);
+  }
+}
+
+// Propuesta 005 (etapa 3): bandeja de facturas pendientes.
+export async function listarBandejaHandler(_req: Request, res: Response, next: NextFunction) {
+  try {
+    res.json(await bandejaService.listarBandeja());
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function agregarABandejaHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const input = facturaLeerSchema.parse(req.body);
+    res.status(201).json(await bandejaService.agregarABandeja(input, 'MANUAL'));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function borradorDeBandejaHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    res.json(await bandejaService.borradorDeBandeja(req.params.id));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function descartarBandejaHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    await bandejaService.descartar(req.params.id);
+    res.status(204).send();
   } catch (error) {
     next(error);
   }

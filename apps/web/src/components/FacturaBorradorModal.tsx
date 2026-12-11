@@ -72,13 +72,16 @@ export function FacturaBorradorModal({
   proveedores,
   token,
   archivo,
+  bandejaId,
   onClose,
   onSaved,
   onProveedorCreado,
 }: {
   borrador: FacturaBorradorDTO;
   // Archivo original (zip/xml) en base64: se guarda como respaldo con la compra.
-  archivo: { nombreArchivo: string; contenidoBase64: string };
+  // Si la factura viene de la bandeja no se envía: el servidor lo toma de allí.
+  archivo?: { nombreArchivo: string; contenidoBase64: string };
+  bandejaId?: string;
   articulos: ArticuloDTO[];
   proveedores: ProveedorDTO[];
   token: string | null;
@@ -257,6 +260,7 @@ export function FacturaBorradorModal({
           equivalencia: equivalenciaParaRecordar(l),
         })),
       archivo,
+      bandejaId,
     };
     // Factura ya registrada: se agregan solo las líneas que faltan, con el
     // encabezado de la factura existente (propuesta 006).
@@ -285,6 +289,7 @@ export function FacturaBorradorModal({
         facturaNumero: borrador.facturaRegistrada.facturaNumero,
         items: payload.items,
         aprendizajes: payload.aprendizajes,
+        bandejaId,
       });
       if (!agregar.success) {
         setError(agregar.error.issues[0]?.message ?? 'Datos inválidos');

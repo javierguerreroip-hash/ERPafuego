@@ -54,6 +54,9 @@ export const compraBatchSchema = z
     items: z.array(compraItemSchema).min(1, 'Agrega al menos un ítem'),
     aprendizajes: z.array(compraAprendizajeSchema).max(300).optional(),
     archivo: compraArchivoSchema.optional(),
+    // Propuesta 005 (etapa 3): si la compra viene de la bandeja, el archivo se
+    // toma de allí y la factura queda marcada como guardada.
+    bandejaId: z.string().optional(),
   })
   .refine((data) => data.condicionPago !== 'CREDITO' || Boolean(data.fechaVencimiento), {
     message: 'La fecha de vencimiento es requerida cuando la condición de pago es a crédito',
@@ -70,6 +73,7 @@ export const compraAgregarLineasSchema = z.object({
   facturaNumero: z.string().min(1, 'El número de factura es requerido').max(100),
   items: z.array(compraItemSchema).min(1, 'Agrega al menos un ítem'),
   aprendizajes: z.array(compraAprendizajeSchema).max(300).optional(),
+  bandejaId: z.string().optional(),
 });
 
 // Propuesta 006: estado de pago de una factura (para avisar antes de agregarle líneas).

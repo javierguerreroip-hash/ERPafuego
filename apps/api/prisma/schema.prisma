@@ -838,3 +838,31 @@ model FacturaArchivo {
   @@unique([proveedorId, facturaNumero])
   @@map("factura_archivos")
 }
+
+// Bandeja de facturas pendientes (propuesta 005, etapa 3): facturas electrónicas
+// cargadas (varias a la vez, o enviadas por el Apps Script) que esperan revisión
+// antes de convertirse en compra. `contenido` es el zip/xml en base64 y se vacía
+// al guardar o descartar. `claveFactura` es el número normalizado (sin espacios,
+// guiones ni mayúsculas) para no repetir una factura en la bandeja.
+model FacturaPendiente {
+  id              String   @id @default(uuid())
+  nombreArchivo   String
+  mimeType        String
+  contenido       String   @db.Text
+  facturaNumero   String
+  claveFactura    String
+  proveedorNit    String
+  proveedorNombre String
+  fecha           DateTime
+  total           Decimal  @db.Decimal(14, 2)
+  // PENDIENTE | GUARDADA | DESCARTADA
+  estado          String   @default("PENDIENTE")
+  // MANUAL (cargada en el ERP) | SCRIPT (enviada por el Apps Script)
+  origen          String   @default("MANUAL")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([proveedorNit, claveFactura])
+  @@index([estado])
+  @@map("facturas_pendientes")
+}

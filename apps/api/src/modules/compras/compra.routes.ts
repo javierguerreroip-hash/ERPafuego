@@ -2,13 +2,17 @@ import { Router } from 'express';
 import { FULL_ACCESS_ROLES, READ_ACCESS_ROLES } from '@erp-afuego/shared';
 import { requireAuth, requireRole } from '../../middleware/auth.middleware.js';
 import {
+  agregarABandejaHandler,
   agregarLineasHandler,
   archivoFacturaHandler,
+  borradorDeBandejaHandler,
   convertirLineaHandler,
   createHandler,
-  estadoFacturaHandler,
   deleteHandler,
+  descartarBandejaHandler,
+  estadoFacturaHandler,
   leerFacturaHandler,
+  listarBandejaHandler,
   listHandler,
 } from './compra.controller.js';
 
@@ -17,6 +21,11 @@ export const compraRouter = Router();
 compraRouter.use(requireAuth);
 
 compraRouter.get('/', requireRole(...READ_ACCESS_ROLES), listHandler);
+// Bandeja de facturas pendientes (propuesta 005, etapa 3).
+compraRouter.get('/bandeja', requireRole(...FULL_ACCESS_ROLES), listarBandejaHandler);
+compraRouter.post('/bandeja', requireRole(...FULL_ACCESS_ROLES), agregarABandejaHandler);
+compraRouter.get('/bandeja/:id/borrador', requireRole(...FULL_ACCESS_ROLES), borradorDeBandejaHandler);
+compraRouter.delete('/bandeja/:id', requireRole(...FULL_ACCESS_ROLES), descartarBandejaHandler);
 compraRouter.get('/factura-estado', requireRole(...READ_ACCESS_ROLES), estadoFacturaHandler);
 compraRouter.get('/factura-archivo', requireRole(...READ_ACCESS_ROLES), archivoFacturaHandler);
 compraRouter.post('/', requireRole(...FULL_ACCESS_ROLES), createHandler);

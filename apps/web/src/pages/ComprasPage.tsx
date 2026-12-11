@@ -8,6 +8,7 @@ import {
   compraBatchSchema,
   type ArticuloCategoria,
   type ArticuloDTO,
+  type BandejaItemDTO,
   type CompraBatchInput,
   type CompraDTO,
   type CondicionPago,
@@ -25,6 +26,7 @@ import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { KpiCard } from '../components/KpiCard';
 import { Field, inputClass } from '../components/Field';
 import { formatCOP, formatDateOnly } from '../lib/format';
+import { BandejaFacturasModal } from '../components/BandejaFacturasModal';
 
 interface ItemRow {
   // Solo un filtro del selector de Artículo, para encontrarlo más rápido
@@ -76,6 +78,11 @@ export function ComprasPage() {
   const [leyendoFactura, setLeyendoFactura] = useState(false);
   const [errorFactura, setErrorFactura] = useState<string | null>(null);
   const [borrador, setBorrador] = useState<FacturaBorradorDTO | null>(null);
+  // Propuesta 005 (etapa 3): bandeja de facturas pendientes.
+  const [bandeja, setBandeja] = useState<BandejaItemDTO[]>([]);
+  const [bandejaAbierta, setBandejaAbierta] = useState(false);
+  // Factura de la bandeja que se está revisando (null si el borrador viene de "Cargar factura").
+  const [bandejaIdActual, setBandejaIdActual] = useState<string | null>(null);
   // Archivo original (zip/xml) de la factura leída: se guarda como respaldo al confirmar.
   const [archivoFactura, setArchivoFactura] = useState<{
     nombreArchivo: string;
@@ -100,6 +107,42 @@ export function ComprasPage() {
       setLoading(false);
     }
   }
+
+  async function cargarBandeja() {
+    try {
+      setBandeja(await apiFetch<BandejaItemDTO[]>('/compras/bandeja', { token }));
+    } catch {
+      // La bandeja es opcional: si falla, el resto de Compras sigue funcionando.
+    }
+  }
+
+  async function revisarDeBandeja(item: BandejaItemDTO) {
+    try {
+      const data = await apiFetch<FacturaBorradorDTO>(`/compras/bandeja/${item.id}/borrador`, { token });
+      setArchivoFactura(null);
+      setBandejaIdActual(item.id);
+      setBorrador(data);
+      setBandejaAbierta(false);
+    } catch (err) {
+      setErrorFactura(err instanceof Error ? err.message : 'No se pudo abrir la factura');
+      await cargarBandeja();
+    }
+  }
+
+  // Cierra el borrador de una factura de la bandeja y vuelve a la lista.
+  function cerrarBorrador() {
+    setBorrador(null);
+    if (bandejaIdActual) {
+      setBandejaIdActual(null);
+      setBandejaAbierta(true);
+      void cargarBandeja();
+    }
+  }
+
+  useEffect(() => {
+    void cargarBandeja();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     loadAll();
@@ -180,7 +223,7 @@ export function ComprasPage() {
 
   async function handleBorradorGuardado(created: CompraDTO[]) {
     setCompras((prev) => [...created, ...prev]);
-    setBorrador(null);
+    cerrarBorrador();
     // El "último precio de compra" de los artículos afectados cambió — refresca el catálogo.
     const articulosData = await apiFetch<ArticuloDTO[]>('/articulos', { token });
     setArticulos(articulosData);
@@ -336,6 +379,15 @@ export function ComprasPage() {
                 if (file) void handleArchivoFactura(file);
               }}
             />
+            <button
+              onClick={() => {
+                void cargarBandeja();
+                setBandejaAbierta(true);
+              }}
+              className="rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
+            >
+              Bandeja de facturas{bandeja.length > 0 ? ` (${bandeja.length})` : ''}
+            </button>
             <button
               onClick={() => archivoFacturaRef.current?.click()}
               disabled={leyendoFactura}
@@ -654,14 +706,25 @@ export function ComprasPage() {
         </Modal>
       )}
 
-      {borrador && archivoFactura && (
+      {bandejaAbierta && (
+        <BandejaFacturasModal
+          items={bandeja}
+          token={token}
+          onRefresh={cargarBandeja}
+          onRevisar={revisarDeBandeja}
+          onClose={() => setBandejaAbierta(false)}
+        />
+      )}
+
+      {borrador && (archivoFactura || bandejaIdActual) && (
         <FacturaBorradorModal
           borrador={borrador}
-          archivo={archivoFactura}
+          archivo={archivoFactura ?? undefined}
+          bandejaId={bandejaIdActual ?? undefined}
           articulos={articulos}
           proveedores={proveedores}
           token={token}
-          onClose={() => setBorrador(null)}
+          onClose={cerrarBorrador}
           onSaved={handleBorradorGuardado}
           onProveedorCreado={(p) => setProveedores((prev) => [...prev, p])}
         />

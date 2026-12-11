@@ -10,6 +10,7 @@ Desde 2026-11-18, cada fila nueva debe enlazar a su ficha.
 
 | Fecha | Cambio | Hash |
 |---|---|---|
+| 2026-12-11 | Propuesta 005 (etapa 3): bandeja de facturas pendientes con carga de varios zips/xml a la vez, revisión una por una y descarte. Tabla nueva `facturas_pendientes`. Ficha 02 | - |
 | 2026-12-11 | Propuesta 006 (avisos): al agregar líneas a una factura ya registrada, avisa si el artículo ya está en ella (y desmarca la línea) y pide confirmar cuando la factura a crédito ya estaba pagada y quedará saldo pendiente. Ficha 02 | - |
 | 2026-12-11 | Propuesta 006: botón "Agregar líneas" en Compras para añadir líneas a una factura ya registrada (encabezado bloqueado, sin tocar lo anterior, la cuenta por pagar crece sola), y oferta de agregar solo las líneas que faltan al cargar el zip de una factura ya registrada. Ficha 02 | - |
 | 2026-12-11 | Propuesta 006 (solo documentación): agregar líneas a una factura de compra ya registrada, sin duplicarla. Sin cambios de código | - |

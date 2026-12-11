@@ -33,6 +33,8 @@ const EXCLUDED_MODELS = new Set([
   // Memoria de lectura de facturas (propuesta 005): se actualiza sola en cada
   // compra y no aporta al historial de cambios.
   'FacturaAlias',
+  // Bandeja de facturas: su contenido es el archivo completo; no va al historial.
+  'FacturaPendiente',
   'Articulo',
   'Cliente',
   'Proveedor',

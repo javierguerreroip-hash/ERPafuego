@@ -92,3 +92,28 @@ export interface FacturaBorradorDTO {
   lineas: FacturaLineaBorradorDTO[];
   alertas: string[];
 }
+
+// Propuesta 005 (etapa 3): bandeja de facturas pendientes.
+export type BandejaResultado = 'AGREGADA' | 'YA_EN_BANDEJA' | 'YA_REGISTRADA';
+
+export interface BandejaItemDTO {
+  id: string;
+  nombreArchivo: string;
+  facturaNumero: string;
+  proveedorNombre: string;
+  proveedorNit: string;
+  // El proveedor ya existe en el ERP (si no, hay que crearlo al revisar).
+  proveedorRegistrado: boolean;
+  fecha: string;
+  total: number;
+  origen: 'MANUAL' | 'SCRIPT';
+  createdAt: string;
+}
+
+export interface BandejaAgregarResultadoDTO {
+  resultado: BandejaResultado;
+  // Datos de la factura, para mostrarlos aunque no se haya guardado.
+  facturaNumero: string;
+  proveedorNombre: string;
+  item: BandejaItemDTO | null;
+}

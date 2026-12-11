@@ -6,6 +6,7 @@ import type {
 } from '@erp-afuego/shared';
 import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../middleware/error.middleware.js';
+import { archivoDeBandeja, marcarGuardada } from './bandeja.service.js';
 import { normalizarNumeroFactura, normalizarTexto } from './factura-calculos.js';
 
 const includeRelations = {
@@ -137,6 +138,10 @@ export async function createCompraBatch(
     }
   }
 
+  // Si la compra viene de la bandeja, el archivo de respaldo se toma de allí.
+  const archivo =
+    input.archivo ?? (input.bandejaId ? await archivoDeBandeja(input.bandejaId) : undefined);
+
   const created = await prisma.$transaction(
     async (tx) => {
       const compras = [];
@@ -170,13 +175,13 @@ export async function createCompraBatch(
       }
 
       // Respaldo del archivo de la factura (propuesta 005, etapa 2).
-      if (input.archivo) {
-        const nombre = input.archivo.nombreArchivo;
+      if (archivo) {
+        const nombre = archivo.nombreArchivo;
         const datos = {
           nombreArchivo: nombre,
           mimeType: /\.xml$/i.test(nombre) ? 'application/xml' : 'application/zip',
-          tamano: Math.floor((input.archivo.contenidoBase64.length * 3) / 4),
-          contenido: input.archivo.contenidoBase64,
+          tamano: Math.floor((archivo.contenidoBase64.length * 3) / 4),
+          contenido: archivo.contenidoBase64,
         };
         await tx.facturaArchivo.upsert({
           where: {
@@ -215,8 +220,10 @@ export async function createCompraBatch(
   );
 
   await recordarAprendizajes(input);
+  // La factura sale de la bandeja (si venía de allí).
+  if (input.bandejaId) await marcarGuardada(input.bandejaId);
 
-  return created.map((c) => serialize(c, Boolean(input.archivo)));
+  return created.map((c) => serialize(c, Boolean(archivo)));
 }
 
 // Propuesta 005 (etapa 2): recuerda, por proveedor, el artículo y la
@@ -281,6 +288,7 @@ export async function agregarLineasAFactura(
     registeredById,
     { agregarAFacturaExistente: true },
   );
+  if (input.bandejaId) await marcarGuardada(input.bandejaId);
   const tieneArchivo =
     (await prisma.facturaArchivo.count({
       where: { proveedorId: input.proveedorId, facturaNumero: base.facturaNumero },
