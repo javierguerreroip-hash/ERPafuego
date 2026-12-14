@@ -18,13 +18,13 @@ Son decisiones de negocio; sin ellas el plano deja cosas "por confirmar".
 | B1 | Quién ve Estado de Resultados, Cartera y nómina | [diferencias](diferencias-por-confirmar.md#quién-ve-qué) | **RESUELTA 2026-11-23:** se deja como está |
 | B2 | Dos "CMV" (Dashboard vs Juego de Inventarios) | [propuesta 002](propuestas/002-cmv-dashboard-desde-juego-inventarios.md) | **Aprobada.** Construida, pendiente de verificar |
 | B3 | Ventas vs CRM no cuadran | [propuesta 001](propuestas/001-todo-negocio-nace-de-una-cotizacion.md) | **Aprobada.** Entregas 1-2 publicadas; entrega 3 construida (pendiente de verificar); falta la 4 |
-| B5 | Cómo modificar una cotización ya vendida con trazabilidad | [propuesta 003](propuestas/003-modificar-cotizacion-vendida.md) | **Propuesta escrita; esperando 6 decisiones del dueño** |
+| B5 | Cómo modificar una cotización ya vendida con trazabilidad | [propuesta 003](propuestas/003-modificar-cotizacion-vendida.md) | **Aprobada 2026-12-14 (7 decisiones).** En construcción por etapas |
 | B6 | Cotización con hasta 5 opciones en un solo archivo | [propuesta 004](propuestas/004-cotizacion-con-varias-opciones.md) | **Aprobada 2026-12-06.** Etapas 1 y 2 publicadas y verificadas; etapa 3 construida (pendiente de verificar). Se construyó antes que la 003 |
 | B7 | Registrar compras desde la factura electrónica (XML) | [propuesta 005](propuestas/005-compras-desde-factura-electronica.md) | **Aprobada 2026-12-10.** Etapa 1 (leer XML y armar el borrador) verificada; etapa 2 (memoria por proveedor y respaldo del archivo) verificada; etapa 3 (bandeja de facturas con carga múltiple) construida, pendiente de verificar; etapa 4 (conexión con el Apps Script) construida, pendiente de activar y verificar |
 | B8 | Agregar líneas a una factura de compra ya registrada | [propuesta 006](propuestas/006-agregar-lineas-a-factura-registrada.md) | **Aprobada y construida 2026-12-11; pendiente de verificar** |
 | B4 | Error al guardar cotización | — | **RESUELTA 2026-11-23:** el dueño confirmó que ya guarda sin problema |
 
-## Etapa C · Criterios de aceptación → pruebas automáticas — SIGUIENTE
+## Etapa C · Criterios de aceptación → pruebas automáticas — APROBADA 2026-12-14 (se hace junto con la propuesta 003)
 Convertir las casillas `[ ]` de las fichas en pruebas que corren solas, para que
 un cambio futuro no rompa una regla sin avisar. Por orden de riesgo (primero lo
 que toca dinero):

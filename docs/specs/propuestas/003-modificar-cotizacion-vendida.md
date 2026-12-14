@@ -1,6 +1,6 @@
 # Propuesta 003 · Modificar una cotización ya vendida, con trazabilidad completa
 
-**Fecha:** 2026-11-23 · **Módulos:** Cotizaciones, CRM, Ventas, Agenda, Cartera, Dashboard · **Estado:** PROPUESTA ACTUALIZADA 2026-12-14 (el dueño pidió construirla: "que los cambios se puedan editar desde la cotización ya ganada, que actualice toda la información y su trazabilidad en todos los módulos"). Falta su "de acuerdo" a las siete decisiones finales. No se ha tocado código.
+**Fecha:** 2026-11-23 · **Módulos:** Cotizaciones, CRM, Ventas, Agenda, Cartera, Dashboard · **Estado:** APROBADA 2026-12-14 con las recomendaciones en las siete decisiones. En construcción por etapas (ver "Entrega por etapas").
 
 ## El problema
 Después de vender, el cliente cambia de opinión: agrega un postre, quita el transporte, suma 10 invitados. Hoy:
@@ -117,4 +117,4 @@ Se guarda Cotización v2   ──(una sola operación)──▶  Negocio (valor)
 7. ¿Con varias opciones, **solo la opción elegida se puede modificar** y las demás quedan congeladas como historial? *(Recomiendo que sí.)*
 
 ## Decisión del dueño
-- [ ] Apruebo con las recomendaciones  ·  [ ] Apruebo con cambios: ______________________
+- [x] Apruebo con las recomendaciones (7 decisiones, 2026-12-14)  ·  [ ] Apruebo con cambios: ______________________
