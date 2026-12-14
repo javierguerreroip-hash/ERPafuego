@@ -1,6 +1,6 @@
 # Propuesta 003 · Modificar una cotización ya vendida, con trazabilidad completa
 
-**Fecha:** 2026-11-23 · **Módulos:** Cotizaciones, CRM, Ventas, Agenda, Cartera, Dashboard · **Estado:** PROPUESTA — esperando tus decisiones (sección final). No se ha tocado código.
+**Fecha:** 2026-11-23 · **Módulos:** Cotizaciones, CRM, Ventas, Agenda, Cartera, Dashboard · **Estado:** PROPUESTA ACTUALIZADA 2026-12-14 (el dueño pidió construirla: "que los cambios se puedan editar desde la cotización ya ganada, que actualice toda la información y su trazabilidad en todos los módulos"). Falta su "de acuerdo" a las siete decisiones finales. No se ha tocado código.
 
 ## El problema
 Después de vender, el cliente cambia de opinión: agrega un postre, quita el transporte, suma 10 invitados. Hoy:
@@ -14,6 +14,12 @@ Resultado: el documento, el CRM y la venta pueden decir cosas distintas, y no se
 
 ## La idea en una frase
 **La cotización es la fuente única de lo vendido, y cada modificación después de vender crea una versión nueva** (v1, v2, v3…) que, al guardarse, **actualiza sola** el negocio, la venta y la agenda, dejando guardado el antes, el después, el motivo y quién lo hizo.
+
+## Ajuste por la propuesta 004 (cotización con varias opciones, ya construida)
+Desde la propuesta 004, una cotización puede tener de 1 a 5 opciones y, al ganar, el cliente elige una (`opcionElegida`). Esto cambia tres cosas de esta propuesta:
+- **Solo la opción elegida se modifica.** Las demás quedan congeladas como historial ("No elegida"). La venta, el negocio y la agenda siguen siempre a la opción elegida.
+- **Cada versión guarda una copia de todas las opciones** (las elegidas y las no elegidas) y cuál era la elegida, para poder reconstruir el documento completo de cualquier versión.
+- **El PDF de una versión** sale en sus dos formas, como hoy: el completo (todas las opciones) y el de la opción elegida.
 
 ## Flujo propuesto
 
@@ -108,6 +114,7 @@ Se guarda Cotización v2   ──(una sola operación)──▶  Negocio (valor)
 4. ¿El **motivo es obligatorio**? *(Recomiendo que sí.)*
 5. ¿Quién puede modificar? **Administrador, Operación y Ventas**, salvo eventos con fecha pasada, que son solo del Administrador. *(Recomiendo así.)*
 6. ¿La **Agenda muestra la logística vendida** en solo lectura? *(Recomiendo que sí.)*
+7. ¿Con varias opciones, **solo la opción elegida se puede modificar** y las demás quedan congeladas como historial? *(Recomiendo que sí.)*
 
 ## Decisión del dueño
 - [ ] Apruebo con las recomendaciones  ·  [ ] Apruebo con cambios: ______________________
