@@ -1,6 +1,25 @@
 import type { NextFunction, Request, Response } from 'express';
-import { cotizacionSchema } from '@erp-afuego/shared';
+import { cotizacionModificarSchema, cotizacionSchema } from '@erp-afuego/shared';
 import * as cotizacionService from './cotizacion.service.js';
+
+// Propuesta 003: modificar una cotización ya vendida (crea una versión nueva).
+export async function modificarHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const entrada = cotizacionModificarSchema.parse(req.body);
+    const usuario = { id: req.user!.sub, role: req.user!.role };
+    res.json(await cotizacionService.modificarCotizacionVendida(req.params.id, entrada, usuario));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function versionesHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    res.json(await cotizacionService.listVersiones(req.params.id));
+  } catch (error) {
+    next(error);
+  }
+}
 
 export async function listHandler(_req: Request, res: Response, next: NextFunction) {
   try {

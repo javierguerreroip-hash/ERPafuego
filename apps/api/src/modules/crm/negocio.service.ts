@@ -1,4 +1,4 @@
-import type { Prisma } from '@prisma/client';
+import type { Cotizacion, Prisma } from '@prisma/client';
 import {
   ETAPAS_NEGOCIO,
   type CotizacionItemInput,
@@ -252,7 +252,19 @@ async function resolverOCrearCliente(
 async function datosDeLaCotizacion(negocioId: string, opcionElegida?: number) {
   const cotizacion = await prisma.cotizacion.findUnique({ where: { negocioId } });
   if (!cotizacion) return null;
+  return datosVentaDeCotizacion(cotizacion, opcionElegida);
+}
 
+// Mismo cálculo, a partir de la cotización ya leída (la usa también la
+// modificación de una cotización vendida, propuesta 003, para rearmar la venta
+// con la versión nueva).
+export async function datosVentaDeCotizacion(
+  cotizacion: Pick<
+    Cotizacion,
+    'items' | 'logistica' | 'alternativas' | 'opcionPrincipal' | 'numeroPersonas' | 'taxRateId' | 'lugar'
+  >,
+  opcionElegida?: number,
+) {
   const opciones = await prisma.opcionMenu.findMany({ select: { id: true, name: true } });
   const idPorNombre = new Map(opciones.map((o) => [o.name.trim().toLowerCase(), o.id]));
   const idsValidos = new Set(opciones.map((o) => o.id));

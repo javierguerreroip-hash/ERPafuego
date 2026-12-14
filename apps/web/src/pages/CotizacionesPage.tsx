@@ -5,14 +5,17 @@ import {
   COTIZACION_ICONOS,
   COTIZACION_ICONO_LABELS,
   ETAPA_NEGOCIO_LABELS,
+  compararCotizaciones,
   cotizacionSchema,
   type ClienteDTO,
   type CotizacionAlternativaInput,
+  type CotizacionCambioDTO,
   type CotizacionDTO,
   type CotizacionIcono,
   type CotizacionInput,
   type CotizacionItemInput,
   type CotizacionLineaInput,
+  type CotizacionVersionDTO,
   type OpcionMenuDTO,
   type TaxRateDTO,
   type VendedorDisponibleDTO,
@@ -20,6 +23,8 @@ import {
 import { apiFetch } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { generarPdfCotizacion, generateCotizacionPDF } from '../lib/cotizacion-pdf';
+import { CotizacionHistorialModal, ListaCambios } from '../components/CotizacionHistorialModal';
+import { Modal } from '../components/Modal';
 import { Field, inputClass } from '../components/Field';
 import { formatCOP } from '../lib/format';
 
@@ -156,6 +161,18 @@ export function CotizacionesPage() {
   const [submitting, setSubmitting] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  // Propuesta 003: modificar una cotización ya vendida (motivo + resumen antes de guardar)
+  // e historial de versiones.
+  const [motivo, setMotivo] = useState('');
+  const [confirmando, setConfirmando] = useState<{
+    cambios: CotizacionCambioDTO[];
+    totalAntes: number;
+    totalDespues: number;
+  } | null>(null);
+  const [historial, setHistorial] = useState<{
+    cotizacion: CotizacionDTO;
+    versiones: CotizacionVersionDTO[];
+  } | null>(null);
 
   async function loadAll() {
     setLoading(true);
@@ -203,11 +220,14 @@ export function CotizacionesPage() {
 
   function openEditar(c: CotizacionDTO) {
     setEditing(c);
+    setMotivo('');
+    setConfirmando(null);
     // Las cotizaciones anteriores no tienen descripción guardada: se
     // precarga desde los menús de sus ítems (se puede editar o dejar así).
     const descripcion = c.descripcion || componerDescripcion(c.items, opcionesMenu);
     setDescEditadas(c.opciones.map((o) => Boolean(o.descripcion)));
-    setActiva(0);
+    // Una cotización vendida con varias opciones solo modifica la opción vendida.
+    setActiva(c.negocioEtapa === 'GANADO' && c.opciones.length > 1 ? (c.opcionElegida ?? c.opcionPrincipal) - 1 : 0);
     const vincular = (items: CotizacionItemInput[]): CotizacionItemInput[] =>
       items.map((it) => ({
         ...it,
@@ -342,6 +362,36 @@ export function CotizacionesPage() {
       setFormError(parsed.error.issues[0]?.message ?? 'Datos inválidos');
       return;
     }
+    // Cotización ya vendida: pide el motivo y muestra el resumen del cambio antes
+    // de guardar (confirmarModificacion hace el guardado).
+    if (modificando && editing) {
+      if (motivo.trim().length < 5) {
+        setFormError('Escribe el motivo del cambio (mínimo 5 letras).');
+        return;
+      }
+      const vendida = editing.opciones[idxActiva];
+      const cambios = compararCotizaciones(
+        {
+          fecha: editing.fecha,
+          numeroPersonas: editing.numeroPersonas,
+          lugar: editing.lugar,
+          taxRateId: editing.taxRateId,
+          items: vendida.items,
+          logistica: vendida.logistica,
+        },
+        {
+          fecha: form.fecha,
+          numeroPersonas: form.numeroPersonas,
+          lugar: form.lugar,
+          taxRateId: form.taxRateId ?? null,
+          items: opcion.items,
+          logistica: opcion.logistica,
+        },
+        (id) => (id ? (taxRates.find((t) => t.id === id)?.name ?? 'Otro impuesto') : 'Sin impuesto'),
+      );
+      setConfirmando({ cambios, totalAntes: vendida.totales.subtotal, totalDespues: subtotal });
+      return;
+    }
     setSubmitting(true);
     try {
       if (editing) {
@@ -355,6 +405,43 @@ export function CotizacionesPage() {
       setFormError(err instanceof Error ? err.message : 'Error al guardar la cotización');
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  // Guarda la versión nueva de una cotización vendida: el servidor actualiza el
+  // negocio, la venta y la agenda en una sola operación.
+  async function confirmarModificacion() {
+    if (!editing) return;
+    const parsed = cotizacionSchema.safeParse(form);
+    if (!parsed.success) {
+      setConfirmando(null);
+      setFormError(parsed.error.issues[0]?.message ?? 'Datos inválidos');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await apiFetch(`/cotizaciones/${editing.id}/modificar`, {
+        method: 'POST',
+        body: { motivo: motivo.trim(), cotizacion: parsed.data },
+        token,
+      });
+      setConfirmando(null);
+      setView('list');
+      await loadAll();
+    } catch (err) {
+      setConfirmando(null);
+      setFormError(err instanceof Error ? err.message : 'Error al modificar la cotización');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function abrirHistorial(c: CotizacionDTO) {
+    try {
+      const versiones = await apiFetch<CotizacionVersionDTO[]>(`/cotizaciones/${c.id}/versiones`, { token });
+      setHistorial({ cotizacion: c, versiones });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al cargar el historial');
     }
   }
 
@@ -418,16 +505,23 @@ export function CotizacionesPage() {
     editing && editing.negocioEtapa !== null && editing.negocioEtapa !== 'COTIZADO',
   );
 
+  // Propuesta 003: una cotización con el negocio "Ganado" no se edita, se MODIFICA
+  // (crea una versión nueva y actualiza CRM, venta y agenda). Con varias opciones
+  // solo cambia la opción vendida; las demás quedan congeladas.
+  const modificando = Boolean(editing && editing.negocioEtapa === 'GANADO');
+
   if (view === 'form') {
     return (
       <div>
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h1 className="text-xl font-semibold text-neutral-900">
-              {editing ? 'Editar cotización' : 'Nueva cotización'}
+              {modificando ? 'Modificar cotización vendida' : editing ? 'Editar cotización' : 'Nueva cotización'}
             </h1>
             <p className="text-sm text-neutral-500">
-              {editing
+              {modificando && editing
+                ? `Al guardar se crea la versión ${editing.version + 1} y se actualizan el negocio, la venta y la agenda. Los consumos y costos ya cargados no se tocan. No se puede cambiar el cliente ni el vendedor. Los descuentos van como una línea de logística que empieza por "Descuento", con valor negativo.`
+                : editing
                 ? negocioCerrado
                   ? `El negocio ya está "${ETAPA_NEGOCIO_LABELS[editing.negocioEtapa!]}" en el CRM: los cambios solo modifican este documento (no la venta ni el CRM), y no se puede cambiar el cliente ni el vendedor. Para cambiar una venta ganada, edítala desde el CRM.`
                   : 'Al guardar, también se actualiza el negocio "Cotizado" del CRM (cliente, evento, fecha, valor y vendedor).'
@@ -525,7 +619,8 @@ export function CotizacionesPage() {
                     <button
                       key={i}
                       onClick={() => setActiva(i)}
-                      className={`rounded-full border px-3 py-1 text-sm ${
+                      disabled={modificando && i !== idxActiva}
+                      className={`rounded-full border px-3 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50 ${
                         i === idxActiva
                           ? 'border-orange-600 bg-orange-50 font-medium text-orange-700'
                           : 'border-neutral-300 text-neutral-600 hover:bg-neutral-50'
@@ -533,10 +628,11 @@ export function CotizacionesPage() {
                     >
                       {o.nombre || `Opción ${i + 1}`}
                       {totalOpciones > 1 && form.opcionPrincipal === i + 1 ? ' ★' : ''}
+                      {modificando && totalOpciones > 1 ? (i === idxActiva ? ' (vendida)' : ' (congelada)') : ''}
                     </button>
                   );
                 })}
-                {totalOpciones < COTIZACION_MAX_OPCIONES && (
+                {!modificando && totalOpciones < COTIZACION_MAX_OPCIONES && (
                   <button
                     onClick={() => agregarOpcion(false)}
                     className="text-sm text-orange-600 hover:underline"
@@ -556,22 +652,29 @@ export function CotizacionesPage() {
                     />
                   </Field>
                 </div>
-                <div className="flex gap-3 pb-2 text-sm">
-                  <button
-                    onClick={() => agregarOpcion(true)}
-                    disabled={totalOpciones >= COTIZACION_MAX_OPCIONES}
-                    className="text-orange-600 hover:underline disabled:opacity-40"
-                  >
-                    Duplicar
-                  </button>
-                  {totalOpciones > 1 && !editing?.opcionElegida && (
-                    <button onClick={quitarOpcion} className="text-red-600 hover:underline">
-                      Quitar
+                {!modificando && (
+                  <div className="flex gap-3 pb-2 text-sm">
+                    <button
+                      onClick={() => agregarOpcion(true)}
+                      disabled={totalOpciones >= COTIZACION_MAX_OPCIONES}
+                      className="text-orange-600 hover:underline disabled:opacity-40"
+                    >
+                      Duplicar
                     </button>
-                  )}
-                </div>
+                    {totalOpciones > 1 && !editing?.opcionElegida && (
+                      <button onClick={quitarOpcion} className="text-red-600 hover:underline">
+                        Quitar
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
-              {totalOpciones > 1 && (
+              {modificando && totalOpciones > 1 && (
+                <p className="mt-2 text-xs text-amber-700">
+                  Solo se modifica la opción vendida. Las demás quedan congeladas como historial.
+                </p>
+              )}
+              {!modificando && totalOpciones > 1 && (
                 <label className="mt-2 flex items-center gap-2 text-xs text-neutral-500">
                   <input
                     type="checkbox"
@@ -714,9 +817,9 @@ export function CotizacionesPage() {
                       />
                     </div>
                     <div className="col-span-3">
+                      {/* Sin mínimo: una línea "Descuento" lleva valor negativo (propuesta 003). */}
                       <input
                         type="number"
-                        min={0}
                         value={item.valorUnitario}
                         onChange={(e) =>
                           updateLogistica(index, { valorUnitario: Number(e.target.value) })
@@ -891,6 +994,23 @@ export function CotizacionesPage() {
               )}
             </div>
 
+            {modificando && (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 p-4">
+                <h2 className="mb-1 text-sm font-medium text-amber-900">Motivo del cambio (obligatorio)</h2>
+                <p className="mb-2 text-xs text-amber-800">
+                  Queda guardado en el historial con quién y cuándo. Ej.: "El cliente agregó 10 invitados y
+                  quitó el transporte".
+                </p>
+                <textarea
+                  value={motivo}
+                  onChange={(e) => setMotivo(e.target.value)}
+                  rows={3}
+                  maxLength={500}
+                  className={inputClass}
+                />
+              </div>
+            )}
+
             {formError && (
               <p
                 ref={formErrorRef}
@@ -913,11 +1033,54 @@ export function CotizacionesPage() {
                 disabled={submitting}
                 className="rounded-md bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700 disabled:opacity-60"
               >
-                {submitting ? 'Guardando…' : editing ? 'Guardar cambios' : 'Guardar cotización'}
+                {submitting
+                  ? 'Guardando…'
+                  : modificando
+                    ? 'Revisar y guardar cambios'
+                    : editing
+                      ? 'Guardar cambios'
+                      : 'Guardar cotización'}
               </button>
             </div>
           </div>
         </div>
+
+        {confirmando && editing && (
+          <Modal title={`Confirmar la versión ${editing.version + 1}`} onClose={() => setConfirmando(null)}>
+            <p className="mb-2 text-sm text-neutral-700">Motivo: {motivo.trim()}</p>
+            <p className="mb-3 text-sm">
+              Valor antes de impuestos:{' '}
+              <span className="text-neutral-500">{formatCOP(confirmando.totalAntes)}</span> →{' '}
+              <span className="font-semibold">{formatCOP(confirmando.totalDespues)}</span>{' '}
+              <span className="text-neutral-500">
+                ({confirmando.totalDespues - confirmando.totalAntes >= 0 ? '+' : ''}
+                {formatCOP(confirmando.totalDespues - confirmando.totalAntes)})
+              </span>
+            </p>
+            <div className="mb-3 rounded-md border p-3">
+              <ListaCambios cambios={confirmando.cambios} />
+            </div>
+            <p className="mb-4 text-xs text-neutral-500">
+              Al confirmar se actualizan el negocio del CRM, la venta y la agenda en una sola operación.
+              Los consumos, costos, abonos y el anticipo no se tocan.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => setConfirmando(null)}
+                className="rounded-md px-4 py-2 text-sm text-neutral-600 hover:underline"
+              >
+                Seguir editando
+              </button>
+              <button
+                onClick={confirmarModificacion}
+                disabled={submitting}
+                className="rounded-md bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700 disabled:opacity-60"
+              >
+                {submitting ? 'Guardando…' : 'Confirmar y guardar'}
+              </button>
+            </div>
+          </Modal>
+        )}
       </div>
     );
   }
@@ -1001,8 +1164,13 @@ export function CotizacionesPage() {
                   </td>
                   <td className="space-x-3 px-4 py-2 text-right">
                     <button onClick={() => openEditar(c)} className="text-orange-600 hover:underline">
-                      Editar
+                      {c.negocioEtapa === 'GANADO' ? 'Modificar vendida' : 'Editar'}
                     </button>
+                    {c.negocioEtapa === 'GANADO' && (
+                      <button onClick={() => abrirHistorial(c)} className="text-orange-600 hover:underline">
+                        Historial (v{c.version})
+                      </button>
+                    )}
                     <button
                       onClick={() => handleDownloadSaved(c)}
                       disabled={downloadingId === c.id}
@@ -1026,6 +1194,14 @@ export function CotizacionesPage() {
           </tbody>
         </table>
       </div>
+
+      {historial && (
+        <CotizacionHistorialModal
+          cotizacion={historial.cotizacion}
+          versiones={historial.versiones}
+          onClose={() => setHistorial(null)}
+        />
+      )}
     </div>
   );
 }

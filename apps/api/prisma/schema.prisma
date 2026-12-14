@@ -78,6 +78,7 @@ model User {
   abonosRegistrados    Abono[]                 @relation("AbonoRegisteredBy")
   cotizacionesRegistradas Cotizacion[]         @relation("CotizacionRegisteredBy")
   cotizacionesComoVendedor Cotizacion[]        @relation("CotizacionVendedor")
+  cotizacionVersiones CotizacionVersion[] @relation("CotizacionVersionCreadaPor")
   incapacidades           Incapacidad[]        @relation("IncapacidadEmpleado")
   incapacidadesRegistradas Incapacidad[]       @relation("IncapacidadRegisteredBy")
   archivosClienteSubidos  ClienteArchivo[]     @relation("ClienteArchivoUploadedBy")
@@ -714,6 +715,10 @@ model Cotizacion {
   opcionPrincipal        Int         @default(1)
   // Etapa 3: cuál opción aceptó el cliente al ganar el negocio (null = sin elegir).
   opcionElegida          Int?
+  // Propuesta 003: número de la versión vigente (1 = la original). Cada modificación
+  // de una cotización ya vendida crea una versión nueva en CotizacionVersion.
+  version                Int         @default(1)
+  versiones              CotizacionVersion[]
   negocioId              String?     @unique
   negocio                Negocio?    @relation(fields: [negocioId], references: [id])
   registeredById         String
@@ -722,6 +727,33 @@ model Cotizacion {
   updatedAt              DateTime    @updatedAt
 
   @@map("cotizaciones")
+}
+
+// Propuesta 003 (2026-12-14): historial de una cotización ya vendida. Cada
+// modificación crea una versión con una COPIA COMPLETA del documento
+// (snapshot, con el mismo formato que devuelve la API), el motivo, quién
+// la hizo y el resumen de lo que cambió. Nunca se edita ni se borra una
+// versión anterior. totalAntes/totalDespues son el valor antes de impuestos
+// de la opción vendida (el que alimenta la venta y el CRM).
+model CotizacionVersion {
+  id           String     @id @default(uuid())
+  cotizacionId String
+  cotizacion   Cotizacion @relation(fields: [cotizacionId], references: [id], onDelete: Cascade)
+  numero       Int
+  motivo       String
+  // La v1 se reconstruye al primer cambio (la cotización ya estaba vendida
+  // antes de existir las versiones): queda marcada.
+  reconstruida Boolean    @default(false)
+  snapshot     Json
+  totalAntes   Decimal?   @db.Decimal(14, 2)
+  totalDespues Decimal    @db.Decimal(14, 2)
+  cambios      Json       @default("[]")
+  creadaPorId  String
+  creadaPor    User       @relation("CotizacionVersionCreadaPor", fields: [creadaPorId], references: [id])
+  createdAt    DateTime   @default(now())
+
+  @@unique([cotizacionId, numero])
+  @@map("cotizacion_versiones")
 }
 
 // Historial de auditoría (post-lanzamiento, 2026-09-22) — cubre el hueco

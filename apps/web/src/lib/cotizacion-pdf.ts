@@ -33,6 +33,9 @@ export interface CotizacionPdfData {
   nombreOpcion?: string;
   // Texto que se agrega al nombre del archivo (ej. "_opcion-elegida").
   sufijoArchivo?: string;
+  // Propuesta 003: número de versión de una cotización vendida y modificada
+  // (de la 2 en adelante se rotula "VERSIÓN N" y se agrega al nombre del archivo).
+  version?: number;
   // Propuesta 004: varias opciones de la misma cotización, en un solo archivo
   // (una página por opción). Si viene con 2 o más, cada página usa los
   // items/logística/totales/ilustración/descripción de su opción; si no, el PDF
@@ -161,7 +164,9 @@ async function dibujarPagina(doc: jsPDF, data: CotizacionPdfData, rotulo: string
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
   doc.setTextColor(...COLOR_ORANGE);
-  doc.text(rotulo ?? 'PROPUESTA', leftX, leftY);
+  // Propuesta 003: una cotización vendida que se modificó lleva "VERSIÓN N".
+  const tituloBase = rotulo ?? 'PROPUESTA';
+  doc.text(data.version && data.version > 1 ? `${tituloBase} · VERSIÓN ${data.version}` : tituloBase, leftX, leftY);
   leftY += 6;
 
   doc.setFont('times', 'bolditalic');
@@ -385,7 +390,7 @@ export async function generateCotizacionPDF(data: CotizacionPdfData): Promise<vo
     await dibujarPagina(doc, data, null);
   }
 
-  const nombreArchivo = `cotizacion_${data.clienteNombre.replace(/\s+/g, '_')}_${data.fecha}${data.sufijoArchivo ?? ''}.pdf`;
+  const nombreArchivo = `cotizacion_${data.clienteNombre.replace(/\s+/g, '_')}_${data.fecha}${data.sufijoArchivo ?? ''}${data.version && data.version > 1 ? `_v${data.version}` : ''}.pdf`;
   doc.save(nombreArchivo);
 }
 
@@ -402,6 +407,7 @@ export async function generarPdfCotizacion(c: CotizacionDTO, soloElegida = false
     condicionesComerciales: c.condicionesComerciales,
     vendedorNombre: c.vendedorNombre,
     taxRateNombre: c.taxRateNombre,
+    version: c.version,
   };
   const elegida = soloElegida && c.opcionElegida ? c.opciones[c.opcionElegida - 1] : undefined;
   if (elegida) {

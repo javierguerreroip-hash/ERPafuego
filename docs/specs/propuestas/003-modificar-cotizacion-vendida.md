@@ -1,6 +1,6 @@
 # Propuesta 003 · Modificar una cotización ya vendida, con trazabilidad completa
 
-**Fecha:** 2026-11-23 · **Módulos:** Cotizaciones, CRM, Ventas, Agenda, Cartera, Dashboard · **Estado:** APROBADA 2026-12-14 con las recomendaciones en las siete decisiones. En construcción por etapas (ver "Entrega por etapas").
+**Fecha:** 2026-11-23 · **Módulos:** Cotizaciones, CRM, Ventas, Agenda, Cartera, Dashboard · **Estado:** APROBADA 2026-12-14 con las recomendaciones en las siete decisiones. En construcción por etapas (ver "Entrega por etapas"). **Etapas 1 y 2 CONSTRUIDAS 2026-12-14** (versiones, historial, motivo, resumen previo, propagación a negocio, venta y agenda con controles, descuentos negativos y PDF por versión; pendientes de verificar). **Etapa 3 pendiente:** etiqueta de versión en CRM, Ventas y Agenda, logística vendida en solo lectura en la Agenda, y reducir "Editar cambios del cliente" del CRM a hora y dirección.
 
 ## El problema
 Después de vender, el cliente cambia de opinión: agrega un postre, quita el transporte, suma 10 invitados. Hoy:

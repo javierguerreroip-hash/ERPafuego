@@ -35,6 +35,9 @@ const EXCLUDED_MODELS = new Set([
   'FacturaAlias',
   // Bandeja de facturas: su contenido es el archivo completo; no va al historial.
   'FacturaPendiente',
+  // Versiones de cotizaciones vendidas (propuesta 003): llevan una copia completa del
+  // documento; la auditoría se registra a mano con el resumen y el motivo.
+  'CotizacionVersion',
   'Articulo',
   'Cliente',
   'Proveedor',

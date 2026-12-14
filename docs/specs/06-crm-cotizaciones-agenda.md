@@ -31,6 +31,8 @@ Cotización ──crea──▶ Negocio (CRM, "Cotizado") ──ganar──▶ V
   - Mientras el negocio del CRM siga **Cotizado** (o no exista): se edita todo y el negocio se sincroniza en la misma transacción (cliente, nombre del evento = asunto, fecha, valor antes de impuestos = subtotal, vendedor).
   - Si el negocio ya fue **Ganado o Perdido**: solo se edita el **documento** (fecha, lugar, ítems, descripción, condiciones, ilustración). **No** se tocan negocio, venta ni agenda, y el **cliente y el vendedor quedan bloqueados** (el servidor lo exige). Los cambios a una venta ganada se hacen desde el CRM ("editar negocio ganado").
 
+- **Modificar una cotización ya vendida (propuesta 003, 2026-12-14 · etapas 1 y 2 construidas, pendientes de verificar):** una cotización con el negocio "Ganado" **no se edita**: se **modifica** con el botón "Modificar vendida". (a) El **motivo es obligatorio** (mínimo 5 letras) y antes de guardar se muestra el resumen (agregado/quitado/cambió y el valor antes → después). (b) Cada modificación crea una **versión** (v2, v3…) con una copia completa del documento, el motivo, quién y cuándo; la v1 se reconstruye al primer cambio (queda marcada "Reconstruida"). Nunca se edita ni se borra una versión anterior. (c) En **una sola operación** se actualizan el **negocio** (valor, fecha, asunto), la **venta** (valor antes y después de impuestos, opciones de menú con su cantidad, personas, impuesto y fecha) y, por la venta, la **agenda**; Cartera, Dashboard y Estado de Resultados leen el valor de la venta en vivo. **No se tocan** consumos, costos, abonos ni anticipo. (d) El valor de la venta es el **total de la versión vigente** (ítems + logística de la opción vendida). (e) Los **descuentos** se escriben como una línea de logística que empieza por "Descuento", con valor **negativo** (cualquier otra línea no admite negativos). (f) Cliente y vendedor no cambian. (g) Con varias opciones **solo se modifica la opción vendida**; las demás quedan congeladas. (h) Pueden modificar Administrador, Operación y Ventas; si el **evento ya pasó** o el nuevo valor queda **por debajo de lo ya pagado** (anticipo + abonos), solo el **Administrador**. (i) El historial ("Historial (vN)") muestra cada versión con su PDF, rotulado "VERSIÓN N" desde la v2. (j) El PDF de la versión vigente dice "Versión N". Endpoints: `POST /api/cotizaciones/:id/modificar`, `GET /api/cotizaciones/:id/versiones`.
+
 ### Criterios de aceptación
 - [ ] Elegir "Paella Valenciana" llena el valor con su precio y la descripción con la de Opciones de Menú.
 - [ ] Editar una cotización cuyo negocio sigue "Cotizado" cambia también el negocio en el CRM.
@@ -39,6 +41,13 @@ Cotización ──crea──▶ Negocio (CRM, "Cotizado") ──ganar──▶ V
 - [ ] Las 8 ilustraciones aparecen en el selector y se ven completas (no recortadas) en el PDF.
 - [ ] El PDF muestra el logo grande sin tapar el número ni la fecha.
 - [ ] Una descripción de 5.000 caracteres se guarda; una de más de 10.000 es rechazada con mensaje claro.
+- [ ] (Propuesta 003) "Modificar vendida" exige el motivo; sin motivo no guarda.
+- [ ] Agregar una opción de menú y quitar una línea de logística crea la v2 y cambia el valor del negocio, de la venta y de la agenda en una sola operación; si algo falla, no cambia nada.
+- [ ] El historial muestra v1 (reconstruida) y v2 con el detalle del cambio, el valor antes → después, el motivo, el usuario y la fecha; se puede descargar el PDF de cada versión.
+- [ ] Los consumos y costos de la venta no cambian al modificar la cotización; Cartera recalcula el saldo.
+- [ ] Un usuario de Operación o Ventas no puede modificar la cotización de un evento con fecha pasada, ni dejar el valor por debajo de lo ya pagado (solo Administrador).
+- [ ] Una línea "Descuento" con valor negativo resta del total; otra línea con valor negativo se rechaza.
+- [ ] Editar con el botón normal una cotización vendida está bloqueado (el servidor lo rechaza).
 
 ### Pruebas
 `apps/api/src/modules/cotizaciones/cotizacion.calculations.test.ts` (totales, verificado contra el ejemplo de la plantilla de referencia).

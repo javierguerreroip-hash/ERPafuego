@@ -51,6 +51,25 @@ export const cotizacionLineaSchema = z.object({
 
 export type CotizacionLineaInput = z.infer<typeof cotizacionLineaSchema>;
 
+// Propuesta 003 (decisión 2): los descuentos se escriben como una línea de
+// logística cuya descripción empieza por "Descuento", con valor negativo.
+// Cualquier otra línea sigue sin admitir valores negativos.
+export function esLineaDescuento(descripcion: string): boolean {
+  return descripcion.trim().toLowerCase().startsWith('descuento');
+}
+
+export const cotizacionLogisticaSchema = cotizacionLineaSchema
+  .extend({ valorUnitario: z.number() })
+  .superRefine((linea, ctx) => {
+    if (linea.valorUnitario < 0 && !esLineaDescuento(linea.descripcion)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['valorUnitario'],
+        message: 'El valor unitario no puede ser negativo (solo las líneas "Descuento" lo admiten)',
+      });
+    }
+  });
+
 // Ítem de menú (propuesta 001, 2026-11-23): además de la descripción, guarda
 // QUÉ opción de menú es (su identificador) para que al ganar el negocio la
 // venta y la agenda se armen solas, sin volver a preguntar. La cantidad es
@@ -79,7 +98,7 @@ const cotizacionItemsSchema = z
 export const cotizacionAlternativaSchema = z.object({
   nombre: z.string().max(80).default(''),
   items: cotizacionItemsSchema,
-  logistica: z.array(cotizacionLineaSchema).default([]),
+  logistica: z.array(cotizacionLogisticaSchema).default([]),
   descripcion: z.string().max(10000).default(''),
   icono: z.enum(COTIZACION_ICONOS).nullable().optional(),
 });
@@ -93,7 +112,7 @@ export const cotizacionSchema = z.object({
   numeroPersonas: z.number().int().positive('El número de invitados debe ser mayor a 0'),
   clienteId: z.string().min(1, 'Selecciona un cliente'),
   items: cotizacionItemsSchema,
-  logistica: z.array(cotizacionLineaSchema).default([]),
+  logistica: z.array(cotizacionLogisticaSchema).default([]),
   taxRateId: z.string().nullable().optional(),
   // Bloque "DESCRIPCIÓN" del PDF: se precarga con la descripción de las
   // opciones de menú elegidas (editable).
@@ -171,6 +190,9 @@ export interface CotizacionDTO {
   // Opción que aceptó el cliente al ganar el negocio (null = aún sin elegir o
   // cotización de una sola opción).
   opcionElegida: number | null;
+  // Propuesta 003: número de la versión vigente (1 = la original; sube con cada
+  // modificación de la cotización ya vendida).
+  version: number;
   // TODAS las opciones normalizadas, en orden, con sus totales.
   opciones: CotizacionOpcionDTO[];
   negocioId: string | null;
@@ -179,4 +201,48 @@ export interface CotizacionDTO {
   registeredByName: string;
   createdAt: string;
   updatedAt: string;
+}
+
+// Propuesta 003 (2026-12-14): modificar una cotización ya vendida. El motivo
+// es obligatorio. Con varias opciones solo cambia la opción vendida; las demás
+// quedan congeladas (el servidor conserva las que ya había).
+export const cotizacionModificarSchema = z.object({
+  motivo: z
+    .string()
+    .trim()
+    .min(5, 'Escribe el motivo del cambio (mínimo 5 letras)')
+    .max(500, 'El motivo es demasiado largo (máximo 500 caracteres)'),
+  cotizacion: cotizacionSchema,
+});
+
+export type CotizacionModificarInput = z.infer<typeof cotizacionModificarSchema>;
+
+export type CotizacionCambioTipo = 'AGREGADO' | 'QUITADO' | 'MODIFICADO';
+export type CotizacionCambioSeccion = 'MENU' | 'LOGISTICA' | 'GENERAL';
+
+// Una diferencia entre dos versiones: qué línea o dato, y cómo era / cómo quedó.
+export interface CotizacionCambioDTO {
+  tipo: CotizacionCambioTipo;
+  seccion: CotizacionCambioSeccion;
+  descripcion: string;
+  antes: string | null;
+  despues: string | null;
+}
+
+export interface CotizacionVersionDTO {
+  id: string;
+  numero: number;
+  motivo: string;
+  // true = la v1 se reconstruyó al primer cambio (la cotización ya estaba vendida).
+  reconstruida: boolean;
+  // Valor antes de impuestos de la opción vendida. totalAntes es null en la v1.
+  totalAntes: number | null;
+  totalDespues: number;
+  cambios: CotizacionCambioDTO[];
+  // Opción vendida cuando se guardó esta versión (null = cotización de una opción).
+  opcionElegida: number | null;
+  // Copia completa del documento tal como quedó en esta versión.
+  cotizacion: CotizacionDTO;
+  creadaPorNombre: string;
+  createdAt: string;
 }

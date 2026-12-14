@@ -1,14 +1,22 @@
 import type { Cliente, Cotizacion, Prisma, TaxRate, User } from '@prisma/client';
 import type {
   CotizacionAlternativaInput,
+  CotizacionCambioDTO,
+  CotizacionDTO,
   CotizacionInput,
   CotizacionItemInput,
+  CotizacionModificarInput,
   CotizacionOpcionDTO,
   CotizacionLineaInput,
+  CotizacionVersionDTO,
   EtapaNegocio,
 } from '@erp-afuego/shared';
+import { compararCotizaciones } from '@erp-afuego/shared';
 import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../middleware/error.middleware.js';
+import { registrarCambio } from '../auditoria/auditoria.service.js';
+import { datosVentaDeCotizacion } from '../crm/negocio.service.js';
+import { calcularValorDespuesImpuestos } from '../eventos/evento.calculations.js';
 import { calcularTotalesCotizacion } from './cotizacion.calculations.js';
 
 type CotizacionWithRelations = Cotizacion & {
@@ -78,6 +86,7 @@ function serialize(cotizacion: CotizacionWithRelations) {
     alternativas,
     opcionPrincipal: cotizacion.opcionPrincipal,
     opcionElegida: cotizacion.opcionElegida,
+    version: cotizacion.version,
     opciones,
     registeredByName: cotizacion.registeredBy.name,
     createdAt: cotizacion.createdAt.toISOString(),
@@ -242,6 +251,15 @@ export async function updateCotizacion(id: string, input: CotizacionInput) {
     throw new HttpError(404, 'Cotización no encontrada');
   }
 
+  // Propuesta 003: una cotización ya vendida no se edita directamente (el
+  // negocio, la venta y la agenda quedarían desactualizados y sin historial).
+  if (existing.negocio?.etapa === 'GANADO') {
+    throw new HttpError(
+      409,
+      'Esta cotización ya fue vendida: usa "Modificar cotización vendida". Así queda el historial de versiones y se actualizan el CRM, la venta y la agenda.',
+    );
+  }
+
   if (input.taxRateId) {
     const taxRate = await prisma.taxRate.findUnique({ where: { id: input.taxRateId } });
     if (!taxRate) {
@@ -328,4 +346,335 @@ export async function updateCotizacion(id: string, input: CotizacionInput) {
   });
 
   return serialize(actualizada);
+}
+
+// ---------------------------------------------------------------------------
+// Propuesta 003 (2026-12-14) — modificar una cotización ya vendida.
+// ---------------------------------------------------------------------------
+
+interface OpcionEditable {
+  nombre: string;
+  items: CotizacionItemInput[];
+  logistica: CotizacionLineaInput[];
+  descripcion: string;
+  icono: CotizacionAlternativaInput['icono'];
+}
+
+// Los datos de UNA opción dentro de lo que envía la pantalla (la 1 viene de los
+// campos de siempre; las demás, de `alternativas`).
+function opcionDeInput(input: CotizacionInput, numero: number): OpcionEditable | null {
+  if (numero === 1) {
+    return {
+      nombre: input.nombreOpcion1,
+      items: input.items,
+      logistica: input.logistica,
+      descripcion: input.descripcion,
+      icono: input.icono ?? null,
+    };
+  }
+  const alt = input.alternativas[numero - 2];
+  if (!alt) return null;
+  return {
+    nombre: alt.nombre,
+    items: alt.items,
+    logistica: alt.logistica,
+    descripcion: alt.descripcion,
+    icono: alt.icono ?? null,
+  };
+}
+
+// Crea una versión nueva de una cotización ya vendida (negocio "Ganado") y, en
+// UNA sola transacción, actualiza el negocio (valor y fecha), la venta (valor,
+// opciones de menú, personas, impuesto y fecha) y deja el historial de la
+// versión: copia completa del documento, motivo, quién y qué cambió. La agenda
+// toma fecha y opciones de la venta, y Cartera, Dashboard y Estado de
+// Resultados leen el valor de la venta en vivo: no necesitan tocarse aparte.
+// Los consumos, costos, abonos y anticipo NO se tocan.
+//
+// Reglas (propuesta 003): el motivo es obligatorio; cliente y vendedor no
+// cambian; con varias opciones solo se modifica la opción vendida (las demás
+// quedan congeladas como historial); si el evento ya pasó o el nuevo valor
+// queda por debajo de lo ya pagado, solo lo hace el Administrador.
+export async function modificarCotizacionVendida(
+  id: string,
+  entrada: CotizacionModificarInput,
+  usuario: { id: string; role: string },
+) {
+  const { motivo, cotizacion: input } = entrada;
+
+  const existing = await prisma.cotizacion.findUnique({ where: { id }, include: includeRelations });
+  if (!existing) {
+    throw new HttpError(404, 'Cotización no encontrada');
+  }
+  if (!existing.negocioId || existing.negocio?.etapa !== 'GANADO') {
+    throw new HttpError(
+      409,
+      'Solo se modifica así una cotización ya vendida (negocio Ganado). Las demás se editan normalmente.',
+    );
+  }
+  const negocioId = existing.negocioId;
+  const negocio = await prisma.negocio.findUnique({ where: { id: negocioId } });
+  if (!negocio?.eventoId) {
+    throw new HttpError(409, 'El negocio de esta cotización no tiene una venta asociada.');
+  }
+  const evento = await prisma.evento.findUnique({
+    where: { id: negocio.eventoId },
+    include: { agenda: true, abonos: true },
+  });
+  if (!evento) {
+    throw new HttpError(404, 'La venta asociada a esta cotización no existe');
+  }
+
+  const clienteCambia = existing.clienteId !== null && input.clienteId !== existing.clienteId;
+  const vendedorCambia = existing.vendedorId !== null && input.vendedorId !== existing.vendedorId;
+  if (clienteCambia || vendedorCambia) {
+    throw new HttpError(409, 'El cliente y el vendedor no se pueden cambiar en una cotización vendida.');
+  }
+
+  // Opción vendida: la que aceptó el cliente (o la única).
+  const alternativasActuales = (existing.alternativas ?? []) as unknown as CotizacionAlternativaInput[];
+  const totalOpciones = 1 + alternativasActuales.length;
+  const numeroOpcion = totalOpciones > 1 ? (existing.opcionElegida ?? existing.opcionPrincipal) : 1;
+  const nueva = opcionDeInput(input, numeroOpcion);
+  if (!nueva) {
+    throw new HttpError(422, 'La opción vendida no viene en la cotización enviada.');
+  }
+  await assertOpcionesMenuExisten(nueva.items);
+
+  const impuestos = await prisma.taxRate.findMany({ select: { id: true, name: true, rate: true } });
+  const impuesto = input.taxRateId ? impuestos.find((t) => t.id === input.taxRateId) : undefined;
+  if (input.taxRateId && !impuesto) {
+    throw new HttpError(404, 'Tarifa de impuesto no encontrada');
+  }
+
+  const documentoAntes = serialize(existing);
+  const opcionAntes = documentoAntes.opciones[numeroOpcion - 1];
+  const subtotalAntes = opcionAntes.totales.subtotal;
+  const subtotalNuevo = calcularTotalesCotizacion(nueva.items, nueva.logistica, 0).subtotal;
+  if (subtotalNuevo <= 0) {
+    throw new HttpError(422, 'El total de la cotización debe ser mayor a 0.');
+  }
+  const valorDespuesNuevo = impuesto
+    ? calcularValorDespuesImpuestos(subtotalNuevo, Number(impuesto.rate))
+    : subtotalNuevo;
+
+  // Controles: evento pasado o abonos por encima del nuevo valor → solo Administrador.
+  const pagado =
+    Number(evento.agenda?.anticipo ?? 0) + evento.abonos.reduce((suma, a) => suma + Number(a.valor), 0);
+  const inicioHoy = new Date();
+  inicioHoy.setHours(0, 0, 0, 0);
+  const fechaPasada = evento.fecha < inicioHoy;
+  const sobrepago = pagado - valorDespuesNuevo > 0.005;
+  if (usuario.role !== 'ADMINISTRADOR' && (fechaPasada || sobrepago)) {
+    throw new HttpError(
+      403,
+      fechaPasada
+        ? 'El evento ya pasó: solo el Administrador puede modificar su cotización.'
+        : 'El nuevo valor queda por debajo de lo ya pagado por el cliente: solo el Administrador puede hacer este cambio.',
+    );
+  }
+
+  // Qué cambió (se guarda con la versión y se muestra en el historial).
+  const nombreImpuesto = (taxId: string | null) =>
+    taxId ? (impuestos.find((t) => t.id === taxId)?.name ?? 'Otro impuesto') : 'Sin impuesto';
+  const cambios: CotizacionCambioDTO[] = compararCotizaciones(
+    {
+      fecha: documentoAntes.fecha,
+      numeroPersonas: documentoAntes.numeroPersonas,
+      lugar: documentoAntes.lugar,
+      taxRateId: documentoAntes.taxRateId,
+      items: opcionAntes.items,
+      logistica: opcionAntes.logistica,
+    },
+    {
+      fecha: input.fecha,
+      numeroPersonas: input.numeroPersonas,
+      lugar: input.lugar,
+      taxRateId: input.taxRateId ?? null,
+      items: nueva.items,
+      logistica: nueva.logistica,
+    },
+    nombreImpuesto,
+  );
+  const textosCambian =
+    nueva.descripcion !== opcionAntes.descripcion ||
+    nueva.nombre.trim() !== (opcionAntes.nombre === `Opción ${numeroOpcion}` ? '' : opcionAntes.nombre.trim()) ||
+    (nueva.icono ?? null) !== opcionAntes.icono ||
+    input.condicionesComerciales !== existing.condicionesComerciales ||
+    input.asunto !== existing.asunto;
+  if (cambios.length === 0 && !textosCambian) {
+    throw new HttpError(409, 'No hay cambios para guardar.');
+  }
+  if (textosCambian) {
+    cambios.push({
+      tipo: 'MODIFICADO',
+      seccion: 'GENERAL',
+      descripcion: 'Textos del documento (asunto, descripción, condiciones, nombre o ilustración)',
+      antes: null,
+      despues: null,
+    });
+  }
+
+  // Columnas nuevas: la opción 1 vive en las columnas de siempre; las demás en `alternativas`.
+  const jsonDe = (valor: unknown) => valor as unknown as Prisma.InputJsonValue;
+  const alternativasNuevas = alternativasActuales.map((a, i) =>
+    i === numeroOpcion - 2
+      ? {
+          nombre: nueva.nombre,
+          items: nueva.items,
+          logistica: nueva.logistica,
+          descripcion: nueva.descripcion,
+          icono: nueva.icono,
+        }
+      : a,
+  );
+
+  // La venta se rearma con la versión nueva (misma regla que al ganar el negocio).
+  const datosVenta = await datosVentaDeCotizacion(
+    {
+      items: (numeroOpcion === 1 ? nueva.items : existing.items) as unknown as Prisma.JsonValue,
+      logistica: (numeroOpcion === 1 ? nueva.logistica : existing.logistica) as unknown as Prisma.JsonValue,
+      alternativas: (numeroOpcion === 1 ? alternativasActuales : alternativasNuevas) as unknown as Prisma.JsonValue,
+      opcionPrincipal: existing.opcionPrincipal,
+      numeroPersonas: input.numeroPersonas,
+      taxRateId: input.taxRateId ?? null,
+      lugar: input.lugar,
+    },
+    numeroOpcion,
+  );
+  if (!datosVenta) {
+    throw new HttpError(422, 'Ningún ítem es una opción de menú reconocible: elige al menos una en los ítems.');
+  }
+
+  const numeroNuevo = existing.version + 1;
+  const eventoId = evento.id;
+  const actualizada = await prisma.$transaction(async (tx) => {
+    // La cotización ya estaba vendida antes de existir las versiones: la v1 se
+    // reconstruye con lo que había justo antes del primer cambio.
+    const versionesPrevias = await tx.cotizacionVersion.count({ where: { cotizacionId: id } });
+    if (versionesPrevias === 0) {
+      await tx.cotizacionVersion.create({
+        data: {
+          cotizacionId: id,
+          numero: existing.version,
+          motivo: 'Versión original (al ganar el negocio)',
+          reconstruida: true,
+          snapshot: jsonDe(documentoAntes),
+          totalAntes: null,
+          totalDespues: subtotalAntes,
+          cambios: [],
+          creadaPorId: existing.registeredById,
+        },
+      });
+    }
+
+    const guardada = await tx.cotizacion.update({
+      where: { id },
+      data: {
+        fecha: new Date(input.fecha),
+        asunto: input.asunto,
+        lugar: input.lugar,
+        numeroPersonas: input.numeroPersonas,
+        taxRateId: input.taxRateId ?? null,
+        condicionesComerciales: input.condicionesComerciales,
+        ...(numeroOpcion === 1
+          ? {
+              items: jsonDe(nueva.items),
+              logistica: jsonDe(nueva.logistica),
+              descripcion: nueva.descripcion,
+              icono: nueva.icono ?? null,
+              nombreOpcion1: nueva.nombre,
+            }
+          : { alternativas: jsonDe(alternativasNuevas) }),
+        version: numeroNuevo,
+      },
+      include: includeRelations,
+    });
+
+    await tx.negocio.update({
+      where: { id: negocioId },
+      data: {
+        nombreEvento: input.asunto,
+        fechaEvento: new Date(input.fecha),
+        valorAntesImpuestos: subtotalNuevo,
+      },
+    });
+
+    await tx.evento.update({
+      where: { id: eventoId },
+      data: {
+        fecha: new Date(input.fecha),
+        numeroPersonas: datosVenta.numeroPersonas,
+        valorAntesImpuestos: subtotalNuevo,
+        valorDespuesImpuestos: valorDespuesNuevo,
+        taxRateId: input.taxRateId ?? null,
+        // La primera opción es la principal (Evento.opcionMenuId).
+        opcionMenuId: datosVenta.opciones[0].opcionMenuId,
+        opciones: { deleteMany: {}, create: datosVenta.opciones },
+      },
+    });
+
+    await tx.cotizacionVersion.create({
+      data: {
+        cotizacionId: id,
+        numero: numeroNuevo,
+        motivo,
+        reconstruida: false,
+        snapshot: jsonDe(serialize(guardada)),
+        totalAntes: subtotalAntes,
+        totalDespues: subtotalNuevo,
+        cambios: jsonDe(cambios),
+        creadaPorId: usuario.id,
+      },
+    });
+
+    return guardada;
+  });
+
+  await registrarCambio({
+    modelo: 'Cotizacion',
+    registroId: id,
+    registroNombre: existing.asunto,
+    accion: 'UPDATE',
+    detalle: {
+      version: numeroNuevo,
+      motivo,
+      valorAntes: subtotalAntes,
+      valorDespues: subtotalNuevo,
+      cambios: cambios.length,
+    },
+    userId: usuario.id,
+  });
+
+  return serialize(actualizada);
+}
+
+// Historial de versiones de una cotización (la más reciente primero). Vacío si
+// nunca se modificó después de vender.
+export async function listVersiones(cotizacionId: string): Promise<CotizacionVersionDTO[]> {
+  const existe = await prisma.cotizacion.findUnique({ where: { id: cotizacionId }, select: { id: true } });
+  if (!existe) {
+    throw new HttpError(404, 'Cotización no encontrada');
+  }
+  const versiones = await prisma.cotizacionVersion.findMany({
+    where: { cotizacionId },
+    orderBy: { numero: 'desc' },
+    include: { creadaPor: { select: { name: true } } },
+  });
+  return versiones.map((v) => {
+    const documento = v.snapshot as unknown as CotizacionDTO;
+    return {
+      id: v.id,
+      numero: v.numero,
+      motivo: v.motivo,
+      reconstruida: v.reconstruida,
+      totalAntes: v.totalAntes === null ? null : Number(v.totalAntes),
+      totalDespues: Number(v.totalDespues),
+      cambios: v.cambios as unknown as CotizacionCambioDTO[],
+      opcionElegida: documento.opcionElegida,
+      cotizacion: documento,
+      creadaPorNombre: v.creadaPor.name,
+      createdAt: v.createdAt.toISOString(),
+    };
+  });
 }
