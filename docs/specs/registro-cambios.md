@@ -10,6 +10,7 @@ Desde 2026-11-18, cada fila nueva debe enlazar a su ficha.
 
 | Fecha | Cambio | Hash |
 |---|---|---|
+| 2026-12-14 | Propuesta 005 (etapa 4) activada y verificada: el Apps Script del dueño dejó solo 12 facturas en la bandeja. Requiere el permiso `script.external_request` en el `appsscript.json` del script. [Ficha](propuestas/005-compras-desde-factura-electronica.md) | (documentación) |
 | 2026-12-11 | Propuesta 005 (etapa 4): entrada `POST /api/integraciones/bandeja-facturas` para el Apps Script del dueño (clave `BANDEJA_API_KEY`, solo agrega a la bandeja) y script de referencia en `docs/integraciones/apps-script-facturas.gs`. Ficha 02 | - |
 | 2026-12-11 | Carga de facturas: si el nombre trae peso bruto y neto ("1000G BRUTO 700G NETO"), la conversión a kg usa siempre el bruto; sin bruto, el neto. Antes se preguntaba cada vez. Ficha 02 | - |
 | 2026-12-11 | Propuesta 005 (etapa 3): bandeja de facturas pendientes con carga de varios zips/xml a la vez, revisión una por una y descarte. Tabla nueva `facturas_pendientes`. Ficha 02 | - |
