@@ -464,6 +464,47 @@ describe('convertirLinea — la unidad del artículo manda y el valor de la lín
     expect(r.requiereConfirmacion).toBe(false);
   });
 
+  it('Plato "PQ20": 6 paquetes de 20 por $81.960 son 120 unidades → $683 cada una ("CJ 17" es la caja y no multiplica)', () => {
+    const r = convertirLinea({
+      costoLinea: 81960,
+      cantidadFactura: 6,
+      codigoUnidadFactura: 'NIU',
+      descripcion: '5 PLATO 26CM CUADRADO ECOL PQ20 BE CJ 17',
+      unidadArticulo: 'Und',
+      ultimoPrecio: 0,
+    });
+    expect(r.cantidad).toBe(120);
+    expect(r.precioUnitario).toBe(683);
+  });
+
+  it('Tenedor "PQ 100" (con espacio): 1 paquete de 100 por $12.190 → 100 unidades a $121,90 ("CJ20" no multiplica)', () => {
+    const r = convertirLinea({
+      costoLinea: 12190,
+      cantidadFactura: 1,
+      codigoUnidadFactura: 'NIU',
+      descripcion: '3 TENEDOR ALMIDON GD PQ 100 BEGREEN CJ20',
+      unidadArticulo: 'Und',
+      ultimoPrecio: 0,
+    });
+    expect(r.cantidad).toBe(100);
+    expect(r.precioUnitario).toBe(121.9);
+  });
+
+  it('Papel aluminio "16 MT ... CJ 40": sin paquete, son 5 rollos de la factura a $3.950,20 (ni los metros ni la caja multiplican)', () => {
+    const nombre = '4 PAPEL ALUMINIO 16 MT ALUX CJ 40';
+    expect(leerPesoDelNombre(nombre).unidadesPorEmpaque).toBeNull();
+    const r = convertirLinea({
+      costoLinea: 19751,
+      cantidadFactura: 5,
+      codigoUnidadFactura: 'NIU',
+      descripcion: nombre,
+      unidadArticulo: 'Und',
+      ultimoPrecio: 0,
+    });
+    expect(r.cantidad).toBe(5);
+    expect(r.precioUnitario).toBe(3950.2);
+  });
+
   it('el paquete solo cuenta si el número no es un peso ni un decimal', () => {
     expect(leerPesoDelNombre('ARROZ PAQUETE X 500 GR').unidadesPorEmpaque).toBeNull();
     expect(leerPesoDelNombre('HARINA PAQ 2.5 KG').unidadesPorEmpaque).toBeNull();
