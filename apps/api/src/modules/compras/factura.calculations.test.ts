@@ -7,6 +7,7 @@ import {
   convertirConEquivalencia,
   convertirLinea,
   familiaUnidadArticulo,
+  leerMetrosDelNombre,
   leerPesoDelNombre,
   marcarLineasYaEnFactura,
   nitCoincide,
@@ -503,6 +504,44 @@ describe('convertirLinea — la unidad del artículo manda y el valor de la lín
     });
     expect(r.cantidad).toBe(5);
     expect(r.precioUnitario).toBe(3950.2);
+  });
+
+  it('Papel aluminio con el artículo en metros: 5 rollos × 16 MT = 80 m → $246,89 por metro', () => {
+    const nombre = '4 PAPEL ALUMINIO 16 MT ALUX CJ 40';
+    expect(leerMetrosDelNombre(nombre)).toBe(16);
+    for (const unidad of ['mts', 'Mt', 'Metros', 'm']) {
+      const r = convertirLinea({
+        costoLinea: 19751,
+        cantidadFactura: 5,
+        codigoUnidadFactura: 'NIU',
+        descripcion: nombre,
+        unidadArticulo: unidad,
+        ultimoPrecio: 0,
+      });
+      expect(r.cantidad).toBe(80);
+      expect(r.precioUnitario).toBeCloseTo(246.89, 1);
+      expect(r.requiereConfirmacion).toBe(false);
+    }
+  });
+
+  it('metros: "26CM" (centímetros) no es metro, y sin metros en el nombre se pregunta', () => {
+    expect(leerMetrosDelNombre('5 PLATO 26CM CUADRADO ECOL PQ20 BE CJ 17')).toBeNull();
+    expect(leerMetrosDelNombre('VINIPEL 1,5 MTS')).toBe(1.5);
+    const r = convertirLinea({
+      costoLinea: 10000,
+      cantidadFactura: 2,
+      codigoUnidadFactura: 'NIU',
+      descripcion: 'PAPEL ALUMINIO ROLLO',
+      unidadArticulo: 'mts',
+      ultimoPrecio: 0,
+    });
+    expect(r.cantidad).toBeNull();
+    expect(r.requiereConfirmacion).toBe(true);
+  });
+
+  it('familiaUnidadArticulo reconoce los metros', () => {
+    expect(familiaUnidadArticulo('Mts')).toBe('MT');
+    expect(familiaUnidadArticulo('metros')).toBe('MT');
   });
 
   it('el paquete solo cuenta si el número no es un peso ni un decimal', () => {

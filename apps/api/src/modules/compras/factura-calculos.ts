@@ -10,17 +10,18 @@ import type { FacturaLeida } from './factura-electronica.js';
 // código de unidad del XML no es confiable: una costilla de 6,30 kg llega como
 // "unidad").
 
-export type FamiliaUnidad = 'KG' | 'UND' | 'OTRA';
+export type FamiliaUnidad = 'KG' | 'UND' | 'MT' | 'OTRA';
 
-/** Las unidades de los artículos son texto libre ("kg", "Kg", "und", "Unidad"…). */
+/** Las unidades de los artículos son texto libre ("kg", "Kg", "und", "Unidad", "mts"…). */
 export function familiaUnidadArticulo(unidad: string): FamiliaUnidad {
   const u = normalizarTexto(unidad);
   if (['kg', 'kgs', 'kilo', 'kilos', 'kilogramo', 'kilogramos'].includes(u)) return 'KG';
   if (['und', 'unds', 'unid', 'unidad', 'unidades', 'u', 'ud', 'uds'].includes(u)) return 'UND';
+  if (['m', 'mt', 'mts', 'mtr', 'mtrs', 'metro', 'metros'].includes(u)) return 'MT';
   return 'OTRA';
 }
 
-type FamiliaCodigo = 'KG' | 'GR' | 'LB' | 'UND' | 'DESCONOCIDA';
+type FamiliaCodigo = 'KG' | 'GR' | 'LB' | 'MT' | 'UND' | 'DESCONOCIDA';
 
 /** Código de unidad del XML (UN/ECE) → qué dice la factura. Solo informativo. */
 function familiaCodigoFactura(codigo: string): FamiliaCodigo {
@@ -34,6 +35,10 @@ function familiaCodigoFactura(codigo: string): FamiliaCodigo {
     case 'LBR':
     case 'LB':
       return 'LB';
+    case 'MTR':
+    case 'MT':
+    case 'M':
+      return 'MT';
     case 'NIU':
     case '94':
     case 'EA':
@@ -145,6 +150,19 @@ export function leerPesoDelNombre(descripcion: string): PesoDelNombre {
   return { kgPorUnidad: kg, unidadesPorEmpaque, ambiguo: false };
 }
 
+/**
+ * Metros que trae cada unidad de la factura según el nombre ("PAPEL ALUMINIO
+ * 16 MT" → 16). null si el nombre no dice metros. Solo cuenta un número pegado
+ * a la unidad de metro (mt, mts, metros): "26CM" (centímetros) no es metro.
+ */
+export function leerMetrosDelNombre(descripcion: string): number | null {
+  const t = normalizarTexto(descripcion);
+  const m = /(\d+(?:[.,]\d+)*)\s*(metros|metro|mtrs|mtr|mts|mt|m)\b/.exec(t);
+  if (!m) return null;
+  const valor = numeroDePeso(m[1]);
+  return Number.isFinite(valor) && valor > 0 ? valor : null;
+}
+
 function redondear(v: number, decimales: number): number {
   const f = 10 ** decimales;
   return Math.round(v * f) / f;
@@ -221,11 +239,27 @@ export function convertirLinea(e: ConversionEntrada): ConversionLinea {
       confirmar = true;
       alertas.push('La factura no dice cuánto pesa cada unidad: indica los kg totales.');
     }
+  } else if (familia === 'MT') {
+    // Artículo que se mide por metros (papel aluminio, vinipel…): la factura trae
+    // rollos y el nombre dice los metros de cada uno ("16 MT").
+    const metros = leerMetrosDelNombre(e.descripcion);
+    if (codigo === 'MT') {
+      cantidad = e.cantidadFactura;
+    } else if (metros !== null) {
+      const porEmpaque = peso.unidadesPorEmpaque ?? 1;
+      cantidad = e.cantidadFactura * metros * porEmpaque;
+      alertas.push(
+        `Convertido a metros usando el nombre: ${e.cantidadFactura} und × ${redondear(metros * porEmpaque, 3)} m.`,
+      );
+    } else {
+      confirmar = true;
+      alertas.push('La factura no dice cuántos metros trae cada unidad: indica los metros totales.');
+    }
   } else {
     cantidad = e.cantidadFactura;
     confirmar = true;
     alertas.push(
-      `La unidad del artículo (${e.unidadArticulo}) no es kg ni unidad: verifica la cantidad y el precio.`,
+      `La unidad del artículo (${e.unidadArticulo}) no es kg, unidad ni metro: verifica la cantidad y el precio.`,
     );
   }
 
