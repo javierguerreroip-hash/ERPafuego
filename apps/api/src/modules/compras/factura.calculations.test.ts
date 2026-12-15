@@ -450,6 +450,27 @@ describe('convertirLinea — la unidad del artículo manda y el valor de la lín
     expect(porKg.precioUnitario).toBe(83500);
   });
 
+  it('Recipiente "1000 GR ... PQ15": 6 paquetes de 15 por $128.640 son 90 unidades → ≈ $1.429,33 cada una', () => {
+    const r = convertirLinea({
+      costoLinea: 128640,
+      cantidadFactura: 6,
+      codigoUnidadFactura: 'NIU',
+      descripcion: '1 RECIPIENTE 1000 GR ECOLOGI PQ15 SEED C',
+      unidadArticulo: 'Und',
+      ultimoPrecio: 0,
+    });
+    expect(r.cantidad).toBe(90);
+    expect(r.precioUnitario).toBeCloseTo(1429.33, 2);
+    expect(r.requiereConfirmacion).toBe(false);
+  });
+
+  it('el paquete solo cuenta si el número no es un peso ni un decimal', () => {
+    expect(leerPesoDelNombre('ARROZ PAQUETE X 500 GR').unidadesPorEmpaque).toBeNull();
+    expect(leerPesoDelNombre('HARINA PAQ 2.5 KG').unidadesPorEmpaque).toBeNull();
+    expect(leerPesoDelNombre('SERVILLETA PQ 100').unidadesPorEmpaque).toBe(100);
+    expect(leerPesoDelNombre('VASO PAQUETE X 25').unidadesPorEmpaque).toBe(25);
+  });
+
   it('entero sin peso en un artículo en kg: pide confirmar; en peso para un artículo por unidad: también', () => {
     const sinPeso = convertirLinea({
       costoLinea: 10000,

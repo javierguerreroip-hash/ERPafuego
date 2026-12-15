@@ -116,8 +116,19 @@ export function leerPesoDelNombre(descripcion: string): PesoDelNombre {
       : /(bruto|neto)\s*$/.exec(t.slice(0, m.index));
     etiquetas.push(trozo ? trozo[1] : null);
   }
+  // Empaque: "12UND" o "PQ15" / "PAQ 15" / "PAQUETE X 15" (paquete de 15 unidades,
+  // 2026-12-15). El paquete solo cuenta si el número NO es un peso o volumen
+  // ("PAQUETE X 500 GR" no es un paquete de 500 unidades) ni un decimal.
   const empaqueTexto = /\b(\d+)\s*(und|unds|unid|unidades|uds|ud)\b/.exec(t);
-  const empaque = empaqueTexto ? parseInt(empaqueTexto[1], 10) : 0;
+  const paqueteTexto =
+    /\b(?:pq|pqt|pqte|paq|paquete|paquetes)\s*(?:x\s*)?(\d+)\b(?![.,]\d)(?!\s*(?:kilogramos|kilos|kilo|kgs|kg|gramos|grs|gr|g|libras|libra|lbs|lb|lib|ml|lt|cc|l)\b)/.exec(
+      t,
+    );
+  const empaque = empaqueTexto
+    ? parseInt(empaqueTexto[1], 10)
+    : paqueteTexto
+      ? parseInt(paqueteTexto[1], 10)
+      : 0;
   const unidadesPorEmpaque = empaque > 1 ? empaque : null;
 
   if (pesos.length === 0) return { kgPorUnidad: null, unidadesPorEmpaque, ambiguo: false };
@@ -178,7 +189,7 @@ export function convertirLinea(e: ConversionEntrada): ConversionLinea {
         `La factura trae esta línea en peso pero el artículo se maneja por ${e.unidadArticulo}: indica la cantidad en unidades.`,
       );
     } else if (peso.unidadesPorEmpaque !== null) {
-      // "12UND": cada unidad de la factura es un empaque de 12 unidades.
+      // "12UND" o "PQ15": cada unidad de la factura es un empaque de 12 (o 15) unidades.
       cantidad = e.cantidadFactura * peso.unidadesPorEmpaque;
       alertas.push(
         `Convertido a unidades usando el empaque del nombre: ${e.cantidadFactura} × ${peso.unidadesPorEmpaque} und.`,
