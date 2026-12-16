@@ -22,6 +22,9 @@ export const facturaConvertirSchema = z.object({
   cantidadFactura: z.number().positive(),
   codigoUnidadFactura: z.string().max(20).default(''),
   costoLinea: z.number().nonnegative(),
+  // Proveedor elegido en el borrador: si tiene marcada "sus facturas traen la
+  // cantidad en kg", el recálculo la aplica igual que al armar el borrador.
+  proveedorId: z.string().optional(),
 });
 
 export type FacturaConvertirInput = z.infer<typeof facturaConvertirSchema>;

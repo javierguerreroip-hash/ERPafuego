@@ -173,6 +173,7 @@ export function FacturaBorradorModal({
           cantidadFactura: linea.cantidadFactura,
           codigoUnidadFactura: linea.codigoUnidadFactura,
           costoLinea: linea.costoLinea,
+          proveedorId: header.proveedorId || undefined,
         },
       });
       actualizar(index, {

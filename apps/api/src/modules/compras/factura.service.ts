@@ -163,6 +163,11 @@ export async function convertirLineaDeFactura(
   const articulo = await prisma.articulo.findUnique({ where: { id: input.articuloId } });
   if (!articulo) throw new HttpError(404, 'Artículo no encontrado');
   const ultimoPrecio = Number(articulo.lastPurchasePrice);
+  // Misma regla que al armar el borrador: el proveedor puede facturar la
+  // cantidad en kg aunque la unidad diga "unidad".
+  const proveedor = input.proveedorId
+    ? await prisma.proveedor.findUnique({ where: { id: input.proveedorId } })
+    : null;
   const conversion = convertirLinea({
     costoLinea: input.costoLinea,
     cantidadFactura: input.cantidadFactura,
@@ -170,6 +175,7 @@ export async function convertirLineaDeFactura(
     descripcion: input.descripcion,
     unidadArticulo: articulo.unit,
     ultimoPrecio,
+    cantidadesEnKg: proveedor?.cantidadesEnKg ?? false,
   });
   return {
     articuloUnidad: articulo.unit,

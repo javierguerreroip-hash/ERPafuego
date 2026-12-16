@@ -1,5 +1,6 @@
 import { deflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
+import { facturaConvertirSchema } from '@erp-afuego/shared';
 import {
   alertasDeFactura,
   armarLineas,
@@ -563,6 +564,35 @@ describe('convertirLinea — la unidad del artículo manda y el valor de la lín
       expect(r.precioUnitario).toBe(l.precio);
       expect(r.requiereConfirmacion).toBe(false);
     }
+  });
+
+  it('al cambiar el artículo a mano, el recálculo recibe el proveedor para aplicar la misma regla', () => {
+    const pedido = facturaConvertirSchema.parse({
+      articuloId: 'a1',
+      descripcion: 'AJO COMUN',
+      cantidadFactura: 1,
+      codigoUnidadFactura: 'EA',
+      costoLinea: 20000,
+      proveedorId: 'p1',
+    });
+    expect(pedido.proveedorId).toBe('p1');
+    // El proveedor es opcional: el recálculo sin proveedor sigue funcionando.
+    expect(
+      facturaConvertirSchema.safeParse({ articuloId: 'a1', descripcion: 'x', cantidadFactura: 1, costoLinea: 1 }).success,
+    ).toBe(true);
+    // Ajo Pelado en kg, 1 × $20.000, proveedor en kg → 1 kg a $20.000 (antes quedaba vacío).
+    const r = convertirLinea({
+      costoLinea: pedido.costoLinea,
+      cantidadFactura: pedido.cantidadFactura,
+      codigoUnidadFactura: pedido.codigoUnidadFactura,
+      descripcion: pedido.descripcion,
+      unidadArticulo: 'Kilos',
+      ultimoPrecio: 13500,
+      cantidadesEnKg: true,
+    });
+    expect(r.cantidad).toBe(1);
+    expect(r.precioUnitario).toBe(20000);
+    expect(r.requiereConfirmacion).toBe(false);
   });
 
   it('sin la marca del proveedor, esas cantidades enteras se preguntan (no se adivina)', () => {
