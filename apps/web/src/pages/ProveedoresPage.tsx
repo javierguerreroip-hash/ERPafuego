@@ -19,6 +19,7 @@ const EMPTY_FORM: ProveedorInput = {
   telefono: '',
   correo: '',
   categoria: 'MATERIA_PRIMA',
+  cantidadesEnKg: false,
 };
 
 // Acepta tanto el valor exacto del enum ("MATERIA_PRIMA") como su etiqueta
@@ -81,6 +82,7 @@ export function ProveedoresPage() {
       telefono: item.telefono,
       correo: item.correo,
       categoria: item.categoria,
+      cantidadesEnKg: item.cantidadesEnKg,
     });
     setFormError(null);
     setShowForm(true);
@@ -190,7 +192,14 @@ export function ProveedoresPage() {
             ) : (
               filtered.map((item) => (
                 <tr key={item.id} className="border-t">
-                  <td className="px-4 py-2">{item.name}</td>
+                  <td className="px-4 py-2">
+                    {item.name}
+                    {item.cantidadesEnKg && (
+                      <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">
+                        Cantidades en kg
+                      </span>
+                    )}
+                  </td>
                   <td className="px-4 py-2">{item.identificacion}</td>
                   <td className="px-4 py-2">{item.telefono || '—'}</td>
                   <td className="px-4 py-2">{item.correo || '—'}</td>
@@ -279,6 +288,19 @@ export function ProveedoresPage() {
                 ))}
               </select>
             </Field>
+            <label className="flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-700">
+              <input
+                type="checkbox"
+                checked={form.cantidadesEnKg}
+                onChange={(e) => setForm({ ...form, cantidadesEnKg: e.target.checked })}
+                className="mt-0.5"
+              />
+              <span>
+                <span className="font-medium">Sus facturas traen la cantidad en kg.</span> Márcalo si la factura
+                dice "unidad" pero lo que vende se mide en kg (ej. frutas y verduras: 15 = 15 kg). Al cargar su
+                factura, la cantidad se toma como kg en los artículos que se manejan por kg.
+              </span>
+            </label>
 
             {formError && <p className="text-sm text-red-600">{formError}</p>}
 

@@ -221,6 +221,10 @@ model Proveedor {
   telefono       String            @default("")
   correo         String            @default("")
   categoria      ArticuloCategoria
+  // Propuesta 005: proveedores cuya factura dice "unidad" pero la cantidad es
+  // en kg (todo lo que venden se mide en kg). Con esta marca, la cantidad de
+  // la factura se toma como kg en los artículos que se manejan por kg.
+  cantidadesEnKg Boolean           @default(false)
   active         Boolean           @default(true)
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt

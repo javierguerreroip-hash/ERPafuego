@@ -539,6 +539,71 @@ describe('convertirLinea — la unidad del artículo manda y el valor de la lín
     expect(r.requiereConfirmacion).toBe(true);
   });
 
+  it('Proveedor con cantidades en kg (factura FELA 4126, unidad "UNO"): 15 batatas × $11.000 = 15 kg a $11.000/kg', () => {
+    const lineas = [
+      { nombre: 'AJO COMUN', cantidad: 1, valor: 20000, precio: 20000 },
+      { nombre: 'CEBOLLA BLANCA', cantidad: 4, valor: 16000, precio: 4000 },
+      { nombre: 'LECHUGA CRESPA', cantidad: 4, valor: 9200, precio: 2300 },
+      { nombre: 'PIMENTON', cantidad: 3, valor: 16500, precio: 5500 },
+      { nombre: 'TOMATE CHONTO', cantidad: 3, valor: 15000, precio: 5000 },
+      { nombre: 'TOMATE CHERRY', cantidad: 2, valor: 12000, precio: 6000 },
+      { nombre: 'BATATA', cantidad: 15, valor: 165000, precio: 11000 },
+    ];
+    for (const l of lineas) {
+      const r = convertirLinea({
+        costoLinea: l.valor,
+        cantidadFactura: l.cantidad,
+        codigoUnidadFactura: 'EA',
+        descripcion: l.nombre,
+        unidadArticulo: 'kg',
+        ultimoPrecio: 0,
+        cantidadesEnKg: true,
+      });
+      expect(r.cantidad).toBe(l.cantidad);
+      expect(r.precioUnitario).toBe(l.precio);
+      expect(r.requiereConfirmacion).toBe(false);
+    }
+  });
+
+  it('sin la marca del proveedor, esas cantidades enteras se preguntan (no se adivina)', () => {
+    const r = convertirLinea({
+      costoLinea: 165000,
+      cantidadFactura: 15,
+      codigoUnidadFactura: 'EA',
+      descripcion: 'BATATA',
+      unidadArticulo: 'kg',
+      ultimoPrecio: 0,
+    });
+    expect(r.cantidad).toBeNull();
+    expect(r.requiereConfirmacion).toBe(true);
+  });
+
+  it('con la marca, el domicilio (artículo por unidad) sigue siendo 1 und y el peso del nombre no se mezcla', () => {
+    const domicilio = convertirLinea({
+      costoLinea: 15000,
+      cantidadFactura: 1,
+      codigoUnidadFactura: 'EA',
+      descripcion: 'DOMICILIO',
+      unidadArticulo: 'Und',
+      ultimoPrecio: 0,
+      cantidadesEnKg: true,
+    });
+    expect(domicilio.cantidad).toBe(1);
+    expect(domicilio.precioUnitario).toBe(15000);
+    // Una factura explícita en gramos sigue convirtiéndose a kg aunque el proveedor esté marcado.
+    const enGramos = convertirLinea({
+      costoLinea: 5000,
+      cantidadFactura: 500,
+      codigoUnidadFactura: 'GRM',
+      descripcion: 'ORÉGANO',
+      unidadArticulo: 'kg',
+      ultimoPrecio: 0,
+      cantidadesEnKg: true,
+    });
+    expect(enGramos.cantidad).toBe(0.5);
+    expect(enGramos.precioUnitario).toBe(10000);
+  });
+
   it('familiaUnidadArticulo reconoce los metros', () => {
     expect(familiaUnidadArticulo('Mts')).toBe('MT');
     expect(familiaUnidadArticulo('metros')).toBe('MT');

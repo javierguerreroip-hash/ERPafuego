@@ -98,6 +98,7 @@ export async function leerFacturaElectronica(input: FacturaLeerInput): Promise<F
       articuloId: a.articuloId,
       equivalencia: a.equivalencia === null ? null : Number(a.equivalencia),
     })),
+    { cantidadesEnKg: proveedor?.cantidadesEnKg ?? false },
   );
 
   // Se desmarcan las líneas cuyo artículo ya está en la factura registrada.

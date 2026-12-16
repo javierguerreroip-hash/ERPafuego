@@ -15,6 +15,8 @@ export const proveedorSchema = z.object({
       message: 'Correo inválido',
     }),
   categoria: z.enum(ARTICULO_CATEGORIAS),
+  // Su factura dice "unidad" pero la cantidad es en kg (propuesta 005).
+  cantidadesEnKg: z.boolean().default(false),
 });
 
 export type ProveedorInput = z.infer<typeof proveedorSchema>;

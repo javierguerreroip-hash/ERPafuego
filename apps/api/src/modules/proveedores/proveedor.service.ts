@@ -12,6 +12,7 @@ function serialize(proveedor: Proveedor) {
     telefono: proveedor.telefono,
     correo: proveedor.correo,
     categoria: proveedor.categoria,
+    cantidadesEnKg: proveedor.cantidadesEnKg,
     active: proveedor.active,
     createdAt: proveedor.createdAt.toISOString(),
     updatedAt: proveedor.updatedAt.toISOString(),

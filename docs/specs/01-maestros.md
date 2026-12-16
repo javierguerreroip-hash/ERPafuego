@@ -55,6 +55,7 @@ elige de aquí. Si algo está mal en este módulo, se arrastra a todos.
 - **Clientes:** adjuntos (cédula, RUT, contrato…) hasta **3 MB** cada uno, guardados en la base de datos (decisión 2026-09-22: no se usa un servicio de almacenamiento aparte). Solo se adjunta a un cliente ya guardado.
 - Un cliente nuevo puede nacer desde el CRM al ganar un negocio, pero **el CRM y las Cotizaciones solo permiten elegir clientes ya creados** (2026-09-21), para evitar duplicados y errores de digitación.
 - Los proveedores comparten las mismas categorías que los artículos.
+- **"Sus facturas traen la cantidad en kg" (2026-12-16):** casilla del proveedor (Proveedores → Editar; se ve la etiqueta "Cantidades en kg" en el listado). Es para proveedores cuya factura dice "unidad" pero todo lo que venden se mide en kg (ej. frutas y verduras). Al cargar su factura, la cantidad se toma como kg en los artículos que se manejan por kg (ver ficha 02). Quedó marcado de una vez el proveedor de frutas y verduras de la factura FELA (NIT 1040738640).
 
 ### Criterios de aceptación
 - [ ] Un adjunto de más de 3 MB es rechazado con mensaje claro.

@@ -190,6 +190,9 @@ export interface ConversionEntrada {
   descripcion: string;
   unidadArticulo: string;
   ultimoPrecio: number;
+  // El proveedor factura "unidad" pero la cantidad es en kg (Proveedores →
+  // "Sus facturas traen la cantidad en kg").
+  cantidadesEnKg?: boolean;
 }
 
 export function convertirLinea(e: ConversionEntrada): ConversionLinea {
@@ -222,6 +225,11 @@ export function convertirLinea(e: ConversionEntrada): ConversionLinea {
       cantidad = e.cantidadFactura / 1000;
     } else if (codigo === 'LB') {
       cantidad = e.cantidadFactura * KG_POR_LIBRA;
+    } else if (e.cantidadesEnKg) {
+      // Proveedor marcado: todo lo que vende se mide en kg, aunque la factura
+      // diga "unidad" y la cantidad sea un entero (4, 15…). No se pregunta.
+      cantidad = e.cantidadFactura;
+      alertas.push('Este proveedor factura la cantidad en kg: se tomó la cantidad de la factura como kg.');
     } else if (peso.kgPorUnidad !== null) {
       cantidad = e.cantidadFactura * peso.kgPorUnidad;
       alertas.push(
@@ -417,6 +425,7 @@ export function armarLineas(
   factura: FacturaLeida,
   articulos: ArticuloBasico[],
   aliases: AliasBasico[] = [],
+  opciones: { cantidadesEnKg?: boolean } = {},
 ): LineaArmada[] {
   const base = factura.lineas.map((l) => ({
     descripcion: l.descripcion,
@@ -464,6 +473,7 @@ export function armarLineas(
               descripcion: l.descripcion,
               unidadArticulo: articulo.unit,
               ultimoPrecio: articulo.lastPurchasePrice,
+              cantidadesEnKg: opciones.cantidadesEnKg,
             });
     }
     return { ...l, articulo, conversion, recordado, equivalencia };
