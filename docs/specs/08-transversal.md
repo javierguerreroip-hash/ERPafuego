@@ -22,7 +22,7 @@
 
 ### Criterios de aceptación
 - [ ] Un usuario Consulta no ve CRM, Agenda, Opciones de Menú, Cotizaciones, Usuarios ni Auditoría, y no ve botones de crear/editar/eliminar.
-- [ ] Un POST de un usuario Consulta a cualquier ruta de escritura devuelve 403.
+- [x] Un POST de un usuario Consulta a cualquier ruta de escritura devuelve 403. _(prueba automática, 2026-12-17)_
 - [ ] Un usuario Cocina/Nómina solo ve "Mi Turno" y su propia "Liquidación de Nómina".
 
 ## 2. Usuarios

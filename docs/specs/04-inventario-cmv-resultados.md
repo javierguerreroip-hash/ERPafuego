@@ -42,12 +42,12 @@ diferencia existe.
 | Consulta | Sí | No |
 
 ### Criterios de aceptación
-- [ ] Cargar conteo #1 de septiembre **no** crea inventario inicial de octubre.
+- [x] Cargar conteo #1 de septiembre **no** crea inventario inicial de octubre. _(prueba automática, 2026-12-17)_
 - [ ] Cargar conteo #2 de septiembre crea el inicial de octubre (día 1) con cantidad y costo del #2.
 - [ ] Editar el conteo #2 cambia el inicial de octubre aunque este se hubiera digitado a mano.
-- [ ] Un artículo con #1 pero sin #2 aparece "Sin registrar" en físico y el CMV no lo usa.
-- [ ] Cargar un conteo del cierre de septiembre el 10 de octubre es rechazado para Operación y permitido para el Administrador.
-- [ ] Un conteo del 20 de septiembre (mitad de mes) no genera inventario inicial.
+- [x] Un artículo con #1 pero sin #2 aparece "Sin registrar" en físico y el CMV no lo usa. _(prueba automática, 2026-12-17)_
+- [x] Cargar un conteo del cierre de septiembre el 10 de octubre es rechazado para Operación y permitido para el Administrador. _(prueba automática, 2026-12-17)_
+- [x] Un conteo del 20 de septiembre (mitad de mes) no genera inventario inicial. _(prueba automática, 2026-12-17)_
 - [ ] La plantilla del #1 no trae el teórico; la del #2 sí, con el #1 precargado.
 
 ### Pruebas que lo vigilan
@@ -62,7 +62,7 @@ diferencia existe.
 
 ### Criterios de aceptación
 - [ ] Con el mismo período, el CMV del Juego de Inventarios es igual al CMV del Estado de Resultados.
-- [ ] Con conteo #2 al cierre del período, el CMV del Dashboard coincide con el del Juego de Inventarios; sin conteo #2 es un parcial rotulado.
+- [x] Con conteo #2 al cierre del período, el CMV del Dashboard coincide con el del Juego de Inventarios; sin conteo #2 es un parcial rotulado. _(prueba automática, 2026-12-17)_
 - [ ] No existe forma de digitar el conteo físico desde esta pantalla.
 
 ### Prueba
@@ -100,7 +100,7 @@ diferencia existe.
 - Exportación a Excel y PDF.
 
 ### Criterios de aceptación
-- [ ] La utilidad neta cuadra con la fórmula con datos de prueba conocidos.
+- [x] La utilidad neta cuadra con la fórmula con datos de prueba conocidos. _(prueba automática, 2026-12-17)_
 - [ ] Las compras de Insumos de Aseo/Utensilios no cambian el resultado.
 
 ### Prueba

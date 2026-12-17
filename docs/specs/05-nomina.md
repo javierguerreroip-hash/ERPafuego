@@ -45,13 +45,13 @@ Nada se guarda hasta que se paga. Consultar una liquidación **siempre recalcula
 (Ver [diferencias por confirmar](diferencias-por-confirmar.md): la documentación vieja decía "solo Administrador".)
 
 ## Criterios de aceptación
-- [ ] Un turno que marca entrada a las 8:40 se liquida como si fuera a las 9:30.
-- [ ] Un turno que marca entrada a las 10:00 se liquida desde las 10:00.
-- [ ] Una semana con turnos que suman más de 42 h ordinarias reclasifica el excedente a extra, tomándolo de los turnos más recientes.
-- [ ] Un turno de 9:30 a 17:00 con almuerzo descuenta 0,5 h de la diurna ordinaria.
-- [ ] Una incapacidad se paga al 66,67 % del salario diario y no suma al auxilio de transporte.
-- [ ] Cambiar la jornada semanal máxima en Parámetros cambia el resultado sin tocar código.
-- [ ] El total a pagar de la quincena 1–15 sept. 2026 de los dos empleados de referencia coincide con la nómina manual en Excel.
+- [x] Un turno que marca entrada a las 8:40 se liquida como si fuera a las 9:30. _(prueba automática, 2026-12-17)_
+- [x] Un turno que marca entrada a las 10:00 se liquida desde las 10:00. _(prueba automática, 2026-12-17)_
+- [x] Una semana con turnos que suman más de 42 h ordinarias reclasifica el excedente a extra, tomándolo de los turnos más recientes. _(prueba automática, 2026-12-17)_
+- [x] Un turno de 9:30 a 17:00 con almuerzo descuenta 0,5 h de la diurna ordinaria. _(prueba automática, 2026-12-17)_
+- [x] Una incapacidad se paga al 66,67 % del salario diario y no suma al auxilio de transporte. _(prueba automática, 2026-12-17)_
+- [x] Cambiar la jornada semanal máxima en Parámetros cambia el resultado sin tocar código. _(prueba automática, 2026-12-17)_
+- [x] El total a pagar de la quincena 1–15 sept. 2026 de los dos empleados de referencia coincide con la nómina manual en Excel. _(prueba automática, 2026-12-17)_
 
 ## Pruebas que las vigilan
 `apps/api/src/modules/nomina/nomina.calculations.test.ts` (clasificación, almuerzo, tope diario, `aplicarTopeSemanal` con reconstrucción de la semana real que motivó el hallazgo, `recortarEntradaAutorizada`, deducciones, incapacidad).

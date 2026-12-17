@@ -47,17 +47,17 @@ las **Cuentas por Pagar** (si la compra fue a crédito).
 - [ ] Eliminar una compra de una factura con abonos es rechazado con mensaje claro.
 - [ ] Un usuario Operación no ve el botón Eliminar.
 - [ ] (Propuesta 005) Cargar el zip de una factura electrónica muestra el borrador con proveedor, fecha, número y líneas; nada se guarda hasta confirmar.
-- [ ] (Propuesta 005) Colombina AVSA: 22,45 kg, costo $447.877 → ≈ $19.950/kg. Tortilla EURO: costo $29.400 por 4 und → $7.350 por unidad.
+- [x] (Propuesta 005) Colombina AVSA: 22,45 kg, costo $447.877 → ≈ $19.950/kg. Tortilla EURO: costo $29.400 por 4 und → $7.350 por unidad. _(verificado por el dueño, 2026-12)_
 - [ ] (Propuesta 005) Costilla La Riojana: 6,30 kg aunque el XML diga "unidad". El impuesto a la bolsa ($73) queda en el total: $126.073.
 - [ ] (Propuesta 005) Hamburguesa 35 und × 150 g → 5,25 kg a $40.000/kg (artículo en kg). El arroz con peso ambiguo pide confirmar.
 - [ ] (Propuesta 005, etapa 2) Tras guardar una factura de un proveedor, cargar otra con el mismo producto trae el artículo ya elegido con la leyenda "recordado". Si en la primera se corrigió la cantidad (ej. arroz en bultos de 12,5 kg), la segunda aplica esa equivalencia sin preguntar.
 - [x] (Propuesta 005, etapa 4 — verificado 2026-12-14: 12 facturas llegaron solas a la bandeja) Con la clave correcta, el script deja las facturas nuevas de la carpeta de Drive en la bandeja; con la clave equivocada o sin configurar, el ERP las rechaza (401/503) y no entra nada. Reenviar las mismas facturas no las duplica.
-- [ ] (Propuesta 005, etapa 3) En la bandeja se pueden soltar varios zips a la vez; cada uno queda como pendiente con proveedor, factura, fecha y total. Una factura ya registrada o ya presente en la bandeja se avisa y no se repite.
+- [x] (Propuesta 005, etapa 3) En la bandeja se pueden soltar varios zips a la vez; cada uno queda como pendiente con proveedor, factura, fecha y total. Una factura ya registrada o ya presente en la bandeja se avisa y no se repite. _(verificado por el dueño, 2026-12)_
 - [ ] (Propuesta 005, etapa 3) "Revisar" abre el borrador; al guardar, la factura sale de la bandeja y su compra queda con "Ver archivo". Cerrar el borrador sin guardar la deja pendiente. "Descartar" la saca sin registrar.
 - [ ] (Propuesta 006) En una factura registrada, "Agregar líneas" abre el formulario con el encabezado bloqueado; al guardar, solo se crean las líneas nuevas y las anteriores no cambian.
 - [ ] (Propuesta 006) Agregar una línea a una factura a crédito aumenta su Cuenta por Pagar; si estaba pagada, aparece saldo pendiente por lo agregado.
 - [ ] (Propuesta 006) Al elegir en el borrador un artículo que ya está en la factura registrada, la línea se desmarca con una nota. En una factura a crédito ya pagada, agregar líneas pide confirmar el saldo pendiente.
-- [ ] (Propuesta 006) Cargar el zip de una factura ya registrada ofrece "Agregar líneas a la factura", con las líneas ya existentes desmarcadas.
+- [x] (Propuesta 006) Cargar el zip de una factura ya registrada ofrece "Agregar líneas a la factura", con las líneas ya existentes desmarcadas. _(verificado por el dueño, 2026-12)_
 - [ ] (Propuesta 005, etapa 2) La compra guardada desde una factura muestra "Ver archivo" y descarga el zip/xml original. Al eliminar la última línea de esa factura desaparece su archivo.
 - [ ] (Propuesta 005) Cargar de nuevo una factura ya registrada avisa y no deja guardar. Una factura a crédito (FE564, vence 2027-01-09) crea su Cuenta por Pagar al guardar.
 

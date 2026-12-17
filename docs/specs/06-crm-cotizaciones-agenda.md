@@ -41,9 +41,9 @@ Cotización ──crea──▶ Negocio (CRM, "Cotizado") ──ganar──▶ V
 - [ ] Las 8 ilustraciones aparecen en el selector y se ven completas (no recortadas) en el PDF.
 - [ ] El PDF muestra el logo grande sin tapar el número ni la fecha.
 - [ ] Una descripción de 5.000 caracteres se guarda; una de más de 10.000 es rechazada con mensaje claro.
-- [ ] (Propuesta 003) "Modificar vendida" exige el motivo; sin motivo no guarda.
-- [ ] Agregar una opción de menú y quitar una línea de logística crea la v2 y cambia el valor del negocio, de la venta y de la agenda en una sola operación; si algo falla, no cambia nada.
-- [ ] El historial muestra v1 (reconstruida) y v2 con el detalle del cambio, el valor antes → después, el motivo, el usuario y la fecha; se puede descargar el PDF de cada versión.
+- [x] (Propuesta 003) "Modificar vendida" exige el motivo; sin motivo no guarda. _(verificado por el dueño, 2026-12)_
+- [x] Agregar una opción de menú y quitar una línea de logística crea la v2 y cambia el valor del negocio, de la venta y de la agenda en una sola operación; si algo falla, no cambia nada. _(verificado por el dueño, 2026-12)_
+- [x] El historial muestra v1 (reconstruida) y v2 con el detalle del cambio, el valor antes → después, el motivo, el usuario y la fecha; se puede descargar el PDF de cada versión. _(verificado por el dueño, 2026-12)_
 - [ ] Los consumos y costos de la venta no cambian al modificar la cotización; Cartera recalcula el saldo.
 - [ ] Un usuario de Operación o Ventas no puede modificar la cotización de un evento con fecha pasada, ni dejar el valor por debajo de lo ya pagado (solo Administrador).
 - [ ] Una línea "Descuento" con valor negativo resta del total; otra línea con valor negativo se rechaza.
@@ -91,7 +91,7 @@ Cotización ──crea──▶ Negocio (CRM, "Cotizado") ──ganar──▶ V
 ### Criterios de aceptación
 - [ ] Crear una agenda para una venta con vendedor lo deja precargado y bloqueado.
 - [ ] Cambiar la fecha de la venta cambia la fecha en la Agenda sin tocar nada más.
-- [ ] En la Agenda, "Ver cotización" abre el detalle de lo vendido de esa venta, tanto desde la lista como desde la edición.
+- [x] En la Agenda, "Ver cotización" abre el detalle de lo vendido de esa venta, tanto desde la lista como desde la edición. _(verificado por el dueño, 2026-12)_
 - [ ] Una venta antigua sin cotización no muestra el botón.
 - [ ] Un evento con anticipo igual al valor aparece "anticipo pagado".
 - [ ] Crear/editar/eliminar un registro suma una notificación no leída al resto del equipo.

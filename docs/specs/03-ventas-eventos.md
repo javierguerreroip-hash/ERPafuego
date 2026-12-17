@@ -57,10 +57,10 @@ Los registros ya guardados con $0 **no se corrigen solos**: se quita y se vuelve
 
 ## Criterios de aceptación
 - [ ] Una venta con dos opciones muestra "A + B" en Ventas, Agenda y Cartera.
-- [ ] El ranking cuenta cada opción como 1 y no duplica el total de personas atendidas.
+- [x] El ranking cuenta cada opción como 1 y no duplica el total de personas atendidas. _(prueba automática, 2026-12-17)_
 - [ ] Filtrar por noviembre muestra en la tabla solo ventas de noviembre.
-- [ ] Un artículo sin compras y con inventario inicial a $X se consume a $X (no a $X/2 ni $0).
-- [ ] Un artículo con inventario inicial a $0 y una compra a $P se consume a $P.
+- [x] Un artículo sin compras y con inventario inicial a $X se consume a $X (no a $X/2 ni $0). _(prueba automática, 2026-12-17)_
+- [x] Un artículo con inventario inicial a $0 y una compra a $P se consume a $P. _(prueba automática, 2026-12-17)_
 - [ ] Un adjunto de más de 3 MB es rechazado.
 - [ ] Al editar una venta con vendedor, el cambio aparece en su registro de Agenda.
 - [ ] Eliminar una venta con abonos es rechazado; al eliminar una venta del CRM, su negocio vuelve a "Cotizado".

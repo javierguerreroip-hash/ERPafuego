@@ -17,6 +17,15 @@ este plano, no al revés.
 Si una ficha de aquí contradice al README o a la especificación original,
 **gana la ficha** (siempre que esté marcada como verificada contra el código).
 
+## Cómo leer las casillas de aceptación
+
+Cada ficha termina sus secciones con "criterios de aceptación":
+
+- `- [x]` **verificado**, con su fuente al final: _(prueba automática)_ si una prueba del código lo comprueba cada vez que se cambia algo, o _(verificado por el dueño)_ si se confirmó usándolo en pantalla.
+- `- [ ]` **todavía sin verificar**. No significa que falle: significa que nadie lo ha comprobado y anotado.
+
+Las pruebas automáticas viven junto al código (`*.test.ts`) y se corren con `npm test`. Los permisos por rol se prueban recorriendo todas las rutas reales del servidor (`apps/api/src/permisos-por-rol.test.ts`).
+
 ## Índice de fichas
 
 | # | Ficha | Cubre |

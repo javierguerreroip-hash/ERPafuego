@@ -30,10 +30,10 @@ desde cuándo y qué está vencido.
 (Esto es lo que hace el código hoy. La documentación vieja decía "solo Administrador"; ver [diferencias por confirmar](diferencias-por-confirmar.md#quién-ve-qué).)
 
 ## Criterios de aceptación
-- [ ] Una venta de $1.000.000 con anticipo de $300.000 y un abono de $200.000 tiene saldo $500.000 y estado Pendiente.
-- [ ] Con la fecha del evento ya pasada y saldo > 0, el estado es Vencida.
-- [ ] Una compra de contado no genera cuenta por pagar.
-- [ ] Un abono que deja el saldo en 0 pone la fila en Pagada.
+- [x] Una venta de $1.000.000 con anticipo de $300.000 y un abono de $200.000 tiene saldo $500.000 y estado Pendiente. _(prueba automática, 2026-12-17)_
+- [x] Con la fecha del evento ya pasada y saldo > 0, el estado es Vencida. _(prueba automática, 2026-12-17)_
+- [x] Una compra de contado no genera cuenta por pagar. _(prueba automática, 2026-12-17)_
+- [x] Un abono que deja el saldo en 0 pone la fila en Pagada. _(prueba automática, 2026-12-17)_
 - [ ] Un usuario Operación no ve el botón "Editar" en un abono.
 
 ## Pruebas que lo vigilan
