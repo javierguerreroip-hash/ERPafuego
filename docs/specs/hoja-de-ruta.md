@@ -30,8 +30,8 @@ un cambio futuro no rompa una regla sin avisar. Por orden de riesgo (primero lo
 que toca dinero):
 
 1. **C1 · Inventario y CMV:** conteo #1/#2, plazo de 7 días, inicial del mes siguiente, CMV con conteo #2. **HECHA 2026-12-17:** la lógica por artículo se sacó a funciones puras (sin cambiar resultados) y se probaron los criterios de la ficha 04 (conteos, "sin registrar", plazo por rol, inicial del mes siguiente, CMV consolidado, parcial del Dashboard). 21 pruebas nuevas; en total 205 pasan.
-2. **C2 · Costo unitario y costos de evento:** regla única de costo, consumos, utilidad.
-3. **C3 · Nómina:** casos de la ficha 05 (entrada autorizada, tope semanal, almuerzo, incapacidad, deducciones). Ya hay una base sólida.
+2. **C2 · Costo unitario y costos de evento:** regla única de costo, consumos, utilidad. **HECHA 2026-12-17:** se probaron los criterios de la ficha 03 (consumo a $X / $P, utilidad en $ y %, impuesto fuera de la utilidad, ranking sin duplicar personas, límite de 3 MB). El ranking pasó a una función pura sin cambiar resultados.
+3. **C3 · Nómina:** casos de la ficha 05 (entrada autorizada, tope semanal, almuerzo, incapacidad, deducciones). Ya hay una base sólida. **HECHA 2026-12-17:** se agregaron los casos literales de la ficha 05 (entrada 8:40 / 10:00, almuerzo, tope semanal cambiable, incapacidad y auxilio por días trabajados).
 4. **C4 · Cartera y Estado de Resultados:** saldos, estados y utilidad neta.
 5. **C5 · Permisos por rol:** que cada ruta rechace a los roles no autorizados (la matriz de la ficha 08).
 6. **C6 · Flujo comercial:** cotizar → ganar → vender → agenda con el mismo vendedor.

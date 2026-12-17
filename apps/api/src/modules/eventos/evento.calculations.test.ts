@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { EVENTO_ARCHIVO_MAX_SIZE_BYTES } from '@erp-afuego/shared';
 import {
+  armarRankingOpciones,
   calcularCostoPorcentaje,
   calcularCostoTotal,
   calcularCostoUnitarioPromedio,
@@ -138,5 +140,100 @@ describe('elegirCostoUnitario', () => {
     expect(
       elegirCostoUnitario({ lastPurchasePrice: 9000, costosInventario: [0], costosConsumo: [5000] }),
     ).toBe(9000);
+  });
+});
+
+// ── Criterios de aceptación de la ficha 03 · Ventas y costos (etapa C) ────
+describe('ficha 03 · consumo de un artículo según compras e inventario inicial', () => {
+  it('sin compras y con inventario inicial a $X se consume a $X (no a $X/2 ni $0)', () => {
+    expect(elegirCostoUnitario({ lastPurchasePrice: 0, costosInventario: [8_000], costosConsumo: [] })).toBe(8_000);
+  });
+
+  it('con inventario inicial a $0 y una compra a $P se consume a $P', () => {
+    expect(elegirCostoUnitario({ lastPurchasePrice: 9_500, costosInventario: [0], costosConsumo: [] })).toBe(9_500);
+  });
+
+  it('con compra e inventario inicial con costo, se promedian', () => {
+    expect(elegirCostoUnitario({ lastPurchasePrice: 10_000, costosInventario: [8_000], costosConsumo: [] })).toBe(9_000);
+  });
+
+  it('el subtotal del consumo es cantidad × ese costo unitario', () => {
+    const costo = elegirCostoUnitario({ lastPurchasePrice: 0, costosInventario: [8_000], costosConsumo: [] });
+    expect(calcularSubtotalConsumo(2.5, costo)).toBe(20_000);
+  });
+});
+
+describe('ficha 03 · utilidad operacional de un evento', () => {
+  it('utilidad = venta antes de impuestos − costos, en $ y en %', () => {
+    const costos = calcularCostoTotal([{ subtotal: 400_000 }, { subtotal: 250_000 }]);
+    expect(costos).toBe(650_000);
+    const utilidad = calcularUtilidadOperacional(1_000_000, costos);
+    expect(utilidad.valor).toBe(350_000);
+    expect(utilidad.porcentaje).toBe(35);
+  });
+
+  it('el impuesto no entra en la utilidad: se calcula sobre el valor antes de impuestos', () => {
+    // Venta $1.000.000 + IVA 19 % = $1.190.000; la utilidad sigue siendo sobre $1.000.000.
+    expect(calcularValorDespuesImpuestos(1_000_000, 0.19)).toBe(1_190_000);
+    expect(calcularUtilidadOperacional(1_000_000, 650_000).valor).toBe(350_000);
+  });
+});
+
+describe('ficha 03 · ranking de opciones de menú', () => {
+  const paella = { name: 'Paella Valenciana' };
+  const parrilla = { name: 'Parrilla 5 Momentos' };
+
+  it('un evento con dos opciones suma 1 a cada una y no duplica el total de personas', () => {
+    const r = armarRankingOpciones([
+      {
+        numeroPersonas: 30,
+        opcionMenuId: 'p',
+        opcionMenu: paella,
+        opciones: [
+          { opcionMenuId: 'p', numeroPersonas: 20, opcionMenu: paella },
+          { opcionMenuId: 'g', numeroPersonas: 10, opcionMenu: parrilla },
+        ],
+      },
+    ]);
+    expect(r.totalPersonasAtendidas).toBe(30);
+    expect(r.ranking).toHaveLength(2);
+    expect(r.ranking.find((x) => x.opcionMenuId === 'p')).toMatchObject({ unidadesVendidas: 1, personasAtendidas: 20 });
+    expect(r.ranking.find((x) => x.opcionMenuId === 'g')).toMatchObject({ unidadesVendidas: 1, personasAtendidas: 10 });
+  });
+
+  it('ordena de mayor a menor número de unidades vendidas', () => {
+    const evento = (id: string, nombre: string, personas: number) => ({
+      numeroPersonas: personas,
+      opcionMenuId: id,
+      opcionMenu: { name: nombre },
+      opciones: [{ opcionMenuId: id, numeroPersonas: personas, opcionMenu: { name: nombre } }],
+    });
+    const r = armarRankingOpciones([
+      evento('g', 'Parrilla 5 Momentos', 10),
+      evento('p', 'Paella Valenciana', 20),
+      evento('p', 'Paella Valenciana', 15),
+    ]);
+    expect(r.ranking.map((x) => x.opcionMenuId)).toEqual(['p', 'g']);
+    expect(r.ranking[0]).toMatchObject({ unidadesVendidas: 2, personasAtendidas: 35 });
+    expect(r.totalPersonasAtendidas).toBe(45);
+  });
+
+  it('un evento sin líneas cuenta su opción principal con las personas del evento', () => {
+    const r = armarRankingOpciones([
+      { numeroPersonas: 12, opcionMenuId: 'p', opcionMenu: paella, opciones: [] },
+    ]);
+    expect(r.ranking).toEqual([
+      { opcionMenuId: 'p', opcionMenuNombre: 'Paella Valenciana', unidadesVendidas: 1, personasAtendidas: 12 },
+    ]);
+  });
+
+  it('sin eventos el ranking queda vacío', () => {
+    expect(armarRankingOpciones([])).toEqual({ totalPersonasAtendidas: 0, ranking: [] });
+  });
+});
+
+describe('ficha 03 · límite de adjuntos', () => {
+  it('el límite de un adjunto de venta es de 3 MB', () => {
+    expect(EVENTO_ARCHIVO_MAX_SIZE_BYTES).toBe(3 * 1024 * 1024);
   });
 });

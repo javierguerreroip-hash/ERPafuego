@@ -390,3 +390,84 @@ describe('recortarEntradaAutorizada', () => {
     expect(desglose.extraDiurna).toBe(0);
   });
 });
+
+// ── Criterios de aceptación de la ficha 05 · Nómina (etapa C) ─────────────
+// Casos tal como están escritos en la ficha, con sus horas literales.
+describe('ficha 05 · entrada autorizada 9:30', () => {
+  it('un turno que marca entrada a las 8:40 se liquida como si fuera a las 9:30', () => {
+    const recortada = recortarEntradaAutorizada(colombia('2026-01-05T08:40'), '09:30');
+    expect(recortada.getTime()).toBe(colombia('2026-01-05T09:30').getTime());
+    // 9:30 a 17:00 son 7,5 h; menos 0,5 h de almuerzo = 7,0 h ordinarias.
+    const d = clasificarTurno(recortada, colombia('2026-01-05T17:00'), sinFestivos);
+    expect(d.diurnaOrdinaria).toBe(7);
+    expect(d.extraDiurna).toBe(0);
+  });
+
+  it('un turno que marca entrada a las 10:00 se liquida desde las 10:00', () => {
+    const entrada = colombia('2026-01-05T10:00');
+    const recortada = recortarEntradaAutorizada(entrada, '09:30');
+    expect(recortada.getTime()).toBe(entrada.getTime());
+    // 10:00 a 17:00 son 7 h; menos 0,5 h de almuerzo = 6,5 h ordinarias.
+    const d = clasificarTurno(recortada, colombia('2026-01-05T17:00'), sinFestivos);
+    expect(d.diurnaOrdinaria).toBe(6.5);
+  });
+
+  it('un turno de 9:30 a 17:00 con almuerzo descuenta 0,5 h de la diurna ordinaria', () => {
+    const d = clasificarTurno(colombia('2026-01-05T09:30'), colombia('2026-01-05T17:00'), sinFestivos);
+    expect(d.diurnaOrdinaria).toBe(7);
+  });
+});
+
+describe('ficha 05 · jornada semanal máxima como parámetro', () => {
+  // Seis turnos de lunes a sábado de 8:00 a 16:00: 7,5 h ordinarias cada uno
+  // (con el almuerzo descontado) = 45 h en la semana.
+  const semana: TurnoConDesglose[] = ['05', '06', '07', '08', '09', '10'].map((diaDelMes) => {
+    const entrada = colombia(`2026-01-${diaDelMes}T08:00`);
+    return { horaEntrada: entrada, desglose: clasificarTurno(entrada, colombia(`2026-01-${diaDelMes}T16:00`), sinFestivos) };
+  });
+  const sumaOrdinaria = (turnos: TurnoConDesglose[]) =>
+    turnos.reduce((s, t) => s + t.desglose.diurnaOrdinaria + t.desglose.nocturnaOrdinaria, 0);
+  const sumaExtra = (turnos: TurnoConDesglose[]) =>
+    turnos.reduce((s, t) => s + t.desglose.extraDiurna + t.desglose.extraNocturna, 0);
+
+  it('con tope de 42 h, las 3 h que pasan se reclasifican a extra', () => {
+    const r = aplicarTopeSemanal(semana, 42);
+    expect(sumaOrdinaria(r)).toBe(42);
+    expect(sumaExtra(r)).toBe(3);
+  });
+
+  it('el excedente se toma de los turnos más recientes (el sábado), no de los primeros', () => {
+    const r = aplicarTopeSemanal(semana, 42);
+    const lunes = r.find((t) => t.horaEntrada.getTime() === colombia('2026-01-05T08:00').getTime());
+    const sabado = r.find((t) => t.horaEntrada.getTime() === colombia('2026-01-10T08:00').getTime());
+    expect(lunes?.desglose.extraDiurna).toBe(0);
+    expect(sabado?.desglose.extraDiurna).toBe(3);
+    expect(sabado?.desglose.diurnaOrdinaria).toBe(4.5);
+  });
+
+  it('cambiar el tope a 44 h cambia el resultado sin tocar código: solo 1 h de extra', () => {
+    const r = aplicarTopeSemanal(semana, 44);
+    expect(sumaOrdinaria(r)).toBe(44);
+    expect(sumaExtra(r)).toBe(1);
+  });
+
+  it('con un tope de 45 h o más no hay extra', () => {
+    expect(sumaExtra(aplicarTopeSemanal(semana, 45))).toBe(0);
+  });
+});
+
+describe('ficha 05 · incapacidad y auxilio de transporte', () => {
+  it('una incapacidad se paga al 66,67 % del salario diario', () => {
+    // SMLV de prueba $1.800.000: diario $60.000 → 2 días × 66,67 % = $80.004.
+    expect(calcularValorIncapacidad(1_800_000, 0.6667, 2)).toBeCloseTo(80_004, 0);
+  });
+
+  it('el auxilio se paga solo por días trabajados: los días de incapacidad no lo suman', () => {
+    // Quincena de 15 días con 3 de incapacidad: se trabajaron 12.
+    const auxilioMensual = 200_000;
+    expect(calcularAuxilioTransporte(auxilioMensual, 12)).toBe(80_000);
+    expect(calcularAuxilioTransporte(auxilioMensual, 12)).toBeLessThan(
+      calcularAuxilioTransporte(auxilioMensual, 15),
+    );
+  });
+});

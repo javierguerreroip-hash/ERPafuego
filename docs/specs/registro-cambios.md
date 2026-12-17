@@ -10,6 +10,7 @@ Desde 2026-11-18, cada fila nueva debe enlazar a su ficha.
 
 | Fecha | Cambio | Hash |
 |---|---|---|
+| 2026-12-17 | Etapa C · C2 y C3: pruebas automáticas de costos de evento y ranking (ficha 03) y de nómina (ficha 05). El ranking de opciones pasó a una función pura sin cambiar resultados. | pendiente |
 | 2026-12-17 | Etapa C · C1: pruebas automáticas de Inventario y CMV (criterios de la ficha 04); la lógica por artículo se movió a funciones puras sin cambiar resultados. Ficha: [04](04-inventario-cmv-resultados.md). | pendiente |
 | 2026-12-17 | Agenda de Eventos: botón "Ver cotización" (lista y edición) que abre el detalle de lo vendido, igual que en el CRM. Ficha: [06](06-crm-cotizaciones-agenda.md#3-agenda-de-eventos). | pendiente |
 | 2026-12-14 | Propuesta 003 (etapas 1 y 2): "Modificar cotización vendida" con versiones e historial, motivo obligatorio, resumen previo, propagación a negocio, venta y agenda en una sola operación, controles por rol, descuentos como línea negativa y PDF "Versión N". Nueva tabla `cotizacion_versiones` y columna `cotizaciones.version`. [Ficha](06-crm-cotizaciones-agenda.md) | (este commit) |

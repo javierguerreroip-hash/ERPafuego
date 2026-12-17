@@ -5,6 +5,7 @@ import { costoUnitarioDeArticulo } from '../../lib/costo-unitario.js';
 import { HttpError } from '../../middleware/error.middleware.js';
 import { nombreOpcionesEvento, opcionesOrdenadas } from './evento-opciones.js';
 import {
+  armarRankingOpciones,
   calcularCostoPorcentaje,
   calcularCostoTotal,
   calcularSubtotalConsumo,
@@ -335,34 +336,7 @@ export async function getRankingOpciones(start: Date, end: Date) {
     },
   });
 
-  const porOpcion = new Map<
-    string,
-    { opcionMenuNombre: string; unidadesVendidas: number; personasAtendidas: number }
-  >();
-  for (const evento of eventos) {
-    // Eventos sin líneas (no debería pasar tras la migración): se cuenta la
-    // opción principal con las personas del evento.
-    const lineas =
-      evento.opciones.length > 0
-        ? evento.opciones
-        : [{ opcionMenuId: evento.opcionMenuId, numeroPersonas: evento.numeroPersonas, opcionMenu: evento.opcionMenu }];
-    for (const linea of lineas) {
-      const actual = porOpcion.get(linea.opcionMenuId) ?? {
-        opcionMenuNombre: linea.opcionMenu.name,
-        unidadesVendidas: 0,
-        personasAtendidas: 0,
-      };
-      actual.unidadesVendidas += 1;
-      actual.personasAtendidas += linea.numeroPersonas;
-      porOpcion.set(linea.opcionMenuId, actual);
-    }
-  }
-
-  const ranking = Array.from(porOpcion.entries())
-    .map(([opcionMenuId, valores]) => ({ opcionMenuId, ...valores }))
-    .sort((a, b) => b.unidadesVendidas - a.unidadesVendidas);
-
-  const totalPersonasAtendidas = eventos.reduce((sum, e) => sum + e.numeroPersonas, 0);
+  const { totalPersonasAtendidas, ranking } = armarRankingOpciones(eventos);
 
   return {
     start: start.toISOString(),

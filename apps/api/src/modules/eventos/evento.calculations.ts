@@ -93,3 +93,54 @@ export function elegirCostoUnitario(fuentes: {
   if (base > 0) return base;
   return round2(fuentes.costosConsumo.find((c) => c > 0) ?? 0);
 }
+
+// ── Ranking de opciones de menú vendidas (etapa C, 2026-12-17) ────────────
+// Lógica extraída del servicio sin cambiar su comportamiento. Cada línea de
+// opción de un evento cuenta como UNA unidad vendida de esa opción (un
+// evento con 2 opciones suma 1 a cada una), con las personas de ESA línea.
+// El total de personas atendidas es la suma de personas de los EVENTOS (no
+// de las líneas), para no duplicar a quien come dos opciones.
+export interface EventoParaRanking {
+  numeroPersonas: number;
+  opcionMenuId: string;
+  opcionMenu: { name: string };
+  opciones: { opcionMenuId: string; numeroPersonas: number; opcionMenu: { name: string } }[];
+}
+
+export function armarRankingOpciones(eventos: EventoParaRanking[]) {
+  const porOpcion = new Map<
+    string,
+    { opcionMenuNombre: string; unidadesVendidas: number; personasAtendidas: number }
+  >();
+  for (const evento of eventos) {
+    // Eventos sin líneas (no debería pasar tras la migración): se cuenta la
+    // opción principal con las personas del evento.
+    const lineas =
+      evento.opciones.length > 0
+        ? evento.opciones
+        : [
+            {
+              opcionMenuId: evento.opcionMenuId,
+              numeroPersonas: evento.numeroPersonas,
+              opcionMenu: evento.opcionMenu,
+            },
+          ];
+    for (const linea of lineas) {
+      const actual = porOpcion.get(linea.opcionMenuId) ?? {
+        opcionMenuNombre: linea.opcionMenu.name,
+        unidadesVendidas: 0,
+        personasAtendidas: 0,
+      };
+      actual.unidadesVendidas += 1;
+      actual.personasAtendidas += linea.numeroPersonas;
+      porOpcion.set(linea.opcionMenuId, actual);
+    }
+  }
+
+  const ranking = Array.from(porOpcion.entries())
+    .map(([opcionMenuId, valores]) => ({ opcionMenuId, ...valores }))
+    .sort((a, b) => b.unidadesVendidas - a.unidadesVendidas);
+
+  const totalPersonasAtendidas = eventos.reduce((sum, e) => sum + e.numeroPersonas, 0);
+  return { totalPersonasAtendidas, ranking };
+}
