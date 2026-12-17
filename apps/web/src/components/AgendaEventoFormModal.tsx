@@ -12,6 +12,7 @@ import { useAuth } from '../context/AuthContext';
 import { ArchivosSection } from './ArchivosSection';
 import { Modal } from './Modal';
 import { Field, inputClass } from './Field';
+import type { CotizacionDTO } from '@erp-afuego/shared';
 import { formatCOP, formatDateOnly } from '../lib/format';
 
 interface Vendedor {
@@ -25,8 +26,12 @@ export function AgendaEventoFormModal({
   vendedores,
   onClose,
   onSaved,
+  cotizacion = null,
+  onVerCotizacion,
 }: {
   editing: AgendaEventoDTO | null;
+  cotizacion?: CotizacionDTO | null;
+  onVerCotizacion?: (c: CotizacionDTO) => void;
   eventosDisponibles: EventoDisponibleDTO[];
   vendedores: Vendedor[];
   onClose: () => void;
@@ -131,6 +136,15 @@ export function AgendaEventoFormModal({
             {formatDateOnly(editing.fecha)}
             <br />
             Estos datos vienen del Módulo 3 y no se editan aquí.
+            {cotizacion && onVerCotizacion && (
+              <button
+                type="button"
+                onClick={() => onVerCotizacion(cotizacion)}
+                className="mt-2 block rounded-md border border-orange-300 px-3 py-1 text-xs font-medium text-orange-700 hover:bg-orange-50"
+              >
+                Ver cotización (detalle de lo vendido)
+              </button>
+            )}
           </div>
         )}
 

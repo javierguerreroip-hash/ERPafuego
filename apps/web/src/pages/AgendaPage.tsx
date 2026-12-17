@@ -3,6 +3,7 @@ import {
   ESTADOS_ANTICIPO,
   ESTADO_ANTICIPO_LABELS,
   type AgendaEventoDTO,
+  type CotizacionDTO,
   type EstadoAnticipo,
   type EventoDisponibleDTO,
 } from '@erp-afuego/shared';
@@ -11,6 +12,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePeriodFilter } from '../hooks/usePeriodFilter';
 import { PeriodPickerControls } from '../components/PeriodPickerControls';
 import { AgendaEventoFormModal } from '../components/AgendaEventoFormModal';
+import { CotizacionDetalleModal } from '../components/CotizacionDetalleModal';
 import { inputClass } from '../components/Field';
 import { formatCOP, formatDateOnly } from '../lib/format';
 
@@ -72,6 +74,9 @@ export function AgendaPage() {
 
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<AgendaEventoDTO | null>(null);
+  // Cotizaciones por id: el botón "Ver cotización" abre el detalle de lo vendido.
+  const [cotizaciones, setCotizaciones] = useState<Map<string, CotizacionDTO>>(new Map());
+  const [verCotizacion, setVerCotizacion] = useState<CotizacionDTO | null>(null);
 
   async function loadRegistros() {
     setLoading(true);
@@ -91,12 +96,14 @@ export function AgendaPage() {
 
   async function loadAuxiliares() {
     try {
-      const [vendedoresData, eventosData] = await Promise.all([
+      const [vendedoresData, eventosData, cotizacionesData] = await Promise.all([
         apiFetch<Vendedor[]>('/agenda/vendedores', { token }),
         apiFetch<EventoDisponibleDTO[]>('/agenda/eventos-disponibles', { token }),
+        apiFetch<CotizacionDTO[]>('/cotizaciones', { token }),
       ]);
       setVendedores(vendedoresData);
       setEventosDisponibles(eventosData);
+      setCotizaciones(new Map(cotizacionesData.map((c): [string, CotizacionDTO] => [c.id, c])));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al cargar datos auxiliares');
     }
@@ -223,12 +230,13 @@ export function AgendaPage() {
                 <th className="px-4 py-2">Hora</th>
                 <th className="px-4 py-2">Vendedor</th>
                 <th className="px-4 py-2">Saldo pendiente</th>
+                <th className="px-4 py-2">Vendido</th>
               </tr>
             </thead>
             <tbody>
               {filteredRegistros.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-6 text-center text-neutral-400">
+                  <td colSpan={10} className="px-4 py-6 text-center text-neutral-400">
                     No hay eventos en la agenda para este filtro.
                   </td>
                 </tr>
@@ -253,6 +261,21 @@ export function AgendaPage() {
                       <span className={`rounded-full px-2 py-0.5 text-xs ${ESTADO_COLORS[r.estadoAnticipo]}`}>
                         {formatCOP(r.saldoPendiente)}
                       </span>
+                    </td>
+                    <td className="px-4 py-2">
+                      {r.cotizacionId && cotizaciones.get(r.cotizacionId) ? (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setVerCotizacion(cotizaciones.get(r.cotizacionId!) ?? null);
+                          }}
+                          className="whitespace-nowrap text-xs text-orange-600 underline hover:text-orange-700"
+                        >
+                          Ver cotización
+                        </button>
+                      ) : (
+                        <span className="text-xs text-neutral-300">—</span>
+                      )}
                     </td>
                   </tr>
                 ))
@@ -300,6 +323,10 @@ export function AgendaPage() {
         </div>
       )}
 
+      {verCotizacion && (
+        <CotizacionDetalleModal cotizacion={verCotizacion} onClose={() => setVerCotizacion(null)} />
+      )}
+
       {showForm && (
         <AgendaEventoFormModal
           editing={editing}
@@ -307,6 +334,8 @@ export function AgendaPage() {
           vendedores={vendedores}
           onClose={() => setShowForm(false)}
           onSaved={refreshAll}
+          cotizacion={editing?.cotizacionId ? (cotizaciones.get(editing.cotizacionId) ?? null) : null}
+          onVerCotizacion={setVerCotizacion}
         />
       )}
     </div>

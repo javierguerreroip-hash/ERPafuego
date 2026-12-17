@@ -85,11 +85,14 @@ Cotización ──crea──▶ Negocio (CRM, "Cotizado") ──ganar──▶ V
 - Se puede crear a mano para una venta que no vino del CRM (selector de "eventos disponibles"; los que ya tienen agenda no aparecen). Al elegirla se **precarga el vendedor de la venta**.
 - **Vendedor, trazabilidad completa (2026-10-05):** la **venta manda**. Si la venta tiene vendedor, en la Agenda es **solo lectura** (el servidor lo impone aunque llegue otro valor), y si se cambia el vendedor desde Ventas, la Agenda lo sigue. Solo las ventas antiguas sin vendedor permiten elegirlo a mano.
 - **Adjuntos de la venta** visibles y gestionables desde la edición de la Agenda para que Logística vea lo vendido.
+- **Ver cotización (detalle de lo vendido; 2026-12-17, construida, pendiente de verificar):** cada registro de la Agenda cuya venta nació de una cotización muestra el botón **"Ver cotización"**, en la lista (columna "Vendido") y dentro de la edición (también desde el calendario). Abre el mismo detalle de solo lectura que el CRM: ítems de menú, logística, subtotal, impuesto, total, descripción y condiciones comerciales, con la opción de descargar el PDF. Si la cotización fue modificada, se ve la versión vigente. Las ventas antiguas sin cotización no tienen el botón (se muestra "—"). Lo ven los mismos roles que ya entran a la Agenda.
 - **Notificaciones (2026-09-23):** crear, editar o eliminar un registro genera una notificación dentro de la app para el equipo (sin correo). Campana con contador de no leídas (se consulta cada 30 s), y al abrir el panel se marcan todas como leídas para ese usuario.
 
 ### Criterios de aceptación
 - [ ] Crear una agenda para una venta con vendedor lo deja precargado y bloqueado.
 - [ ] Cambiar la fecha de la venta cambia la fecha en la Agenda sin tocar nada más.
+- [ ] En la Agenda, "Ver cotización" abre el detalle de lo vendido de esa venta, tanto desde la lista como desde la edición.
+- [ ] Una venta antigua sin cotización no muestra el botón.
 - [ ] Un evento con anticipo igual al valor aparece "anticipo pagado".
 - [ ] Crear/editar/eliminar un registro suma una notificación no leída al resto del equipo.
 

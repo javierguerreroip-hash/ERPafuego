@@ -19,7 +19,7 @@ function formatFechaCorta(fecha: Date): string {
 }
 
 const includeRelations = {
-  evento: { include: { cliente: true, opcionMenu: true, opciones: { include: { opcionMenu: true } } } },
+  evento: { include: { cliente: true, opcionMenu: true, opciones: { include: { opcionMenu: true } }, negocio: { select: { cotizacion: { select: { id: true } } } } } },
   vendedor: true,
 } satisfies Prisma.AgendaEventoInclude;
 
@@ -41,6 +41,7 @@ function serialize(agenda: AgendaEventoWithRelations) {
     telefonoContacto: agenda.telefonoContacto,
     direccion: agenda.direccion,
     clienteDireccion: agenda.evento.cliente.direccion,
+    cotizacionId: agenda.evento.negocio?.cotizacion?.id ?? null,
     horaServicio: agenda.horaServicio,
     anticipo,
     saldoPendiente: calcularSaldoPendiente(valorAntesImpuestos, anticipo),

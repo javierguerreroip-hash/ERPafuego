@@ -50,6 +50,9 @@ export interface AgendaEventoDTO {
   // Dirección registrada del cliente: sugerencia para la dirección del evento
   // (se puede completar o cambiar después).
   clienteDireccion: string;
+  // Cotización de la que nació la venta (null en ventas antiguas sin negocio):
+  // permite ver en la Agenda el detalle de lo vendido.
+  cotizacionId: string | null;
   horaServicio: string;
   anticipo: number;
   saldoPendiente: number;
