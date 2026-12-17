@@ -8,10 +8,11 @@ import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../middleware/error.middleware.js';
 import { costoUnitarioDeArticulo } from '../../lib/costo-unitario.js';
 import {
-  calcularDesviacionInventario,
-  calcularInventarioFinal,
-  fechaInicialDelMesSiguiente,
+  calcularFilaInventario,
+  consolidarInventario,
+  fechaInicialQueGeneraElConteo,
   plazoCierreMes,
+  puedeCargarCierre,
 } from './inventario.calculations.js';
 
 function round2(value: number): number {
@@ -96,77 +97,30 @@ export async function getInventarioReporte(startDate: Date, endDate: Date) {
     finalesFisicosPorArticulo.set(f.articuloId, lista);
   }
 
+  // Las cuentas de cada fila viven en inventario.calculations.ts (probadas
+  // contra los criterios de la ficha 04): aquí solo se arman los datos.
+  const aCantidadYValor = (r: { quantity: unknown; value: unknown } | undefined) =>
+    r ? { quantity: Number(r.quantity), value: Number(r.value) } : null;
+
   const detalle = articulos.map((articulo) => {
-    const inicial = inicialesMap.get(articulo.id);
-    const inicialQuantity = inicial ? Number(inicial.quantity) : 0;
-    const inicialValue = inicial ? Number(inicial.value) : 0;
-    const compra = comprasMap.get(articulo.id) ?? { quantity: 0, value: 0 };
-    const consumo = consumosMap.get(articulo.id) ?? { quantity: 0, value: 0 };
-
-    const inventarioFinalTeoricoQuantity = calcularInventarioFinal(
-      inicialQuantity,
-      compra.quantity,
-      consumo.quantity,
-    );
-    const inventarioFinalTeoricoValue = calcularInventarioFinal(inicialValue, compra.value, consumo.value);
-
     const conteos = finalesFisicosPorArticulo.get(articulo.id) ?? [];
-    const conteo1 = conteos.find((c) => c.conteo === 1);
-    const conteo2 = conteos.find((c) => c.conteo === 2);
-    // Solo el conteo 2 (definitivo) cuenta como inventario final físico; el
-    // conteo 1 es únicamente para identificar diferencias contra el teórico.
-    const finalFisico = conteo2;
-    const inventarioFinalFisicoQuantity = finalFisico ? Number(finalFisico.quantity) : 0;
-    const inventarioFinalFisicoValue = finalFisico ? Number(finalFisico.value) : 0;
-
     return {
       articuloId: articulo.id,
       articuloNombre: articulo.name,
       articuloCodigo: articulo.code,
       category: articulo.category,
       unit: articulo.unit,
-      inventarioInicialQuantity: inicialQuantity,
-      inventarioInicialValue: inicialValue,
-      inventarioInicialRegistrado: Boolean(inicial),
-      comprasQuantity: round2(compra.quantity),
-      comprasValue: round2(compra.value),
-      consumoQuantity: round2(consumo.quantity),
-      consumoValue: round2(consumo.value),
-      inventarioFinalTeoricoQuantity,
-      inventarioFinalTeoricoValue,
-      inventarioFinalFisicoQuantity,
-      inventarioFinalFisicoValue,
-      inventarioFinalFisicoRegistrado: Boolean(finalFisico),
-      conteo1Quantity: conteo1 ? Number(conteo1.quantity) : null,
-      conteo1Value: conteo1 ? Number(conteo1.value) : null,
-      conteo1DesviacionQuantity: conteo1
-        ? calcularDesviacionInventario(Number(conteo1.quantity), inventarioFinalTeoricoQuantity)
-        : null,
-      conteo1DesviacionValue: conteo1
-        ? calcularDesviacionInventario(Number(conteo1.value), inventarioFinalTeoricoValue)
-        : null,
-      conteo2Quantity: conteo2 ? Number(conteo2.quantity) : null,
-      conteo2Value: conteo2 ? Number(conteo2.value) : null,
-      desviacionQuantity: calcularDesviacionInventario(
-        inventarioFinalFisicoQuantity,
-        inventarioFinalTeoricoQuantity,
-      ),
-      desviacionValue: calcularDesviacionInventario(inventarioFinalFisicoValue, inventarioFinalTeoricoValue),
+      ...calcularFilaInventario({
+        inicial: aCantidadYValor(inicialesMap.get(articulo.id)),
+        compra: comprasMap.get(articulo.id) ?? { quantity: 0, value: 0 },
+        consumo: consumosMap.get(articulo.id) ?? { quantity: 0, value: 0 },
+        conteo1: aCantidadYValor(conteos.find((c) => c.conteo === 1)),
+        conteo2: aCantidadYValor(conteos.find((c) => c.conteo === 2)),
+      }),
     };
   });
 
-  const consolidado = {
-    inventarioInicialValue: round2(detalle.reduce((sum, d) => sum + d.inventarioInicialValue, 0)),
-    comprasValue: round2(detalle.reduce((sum, d) => sum + d.comprasValue, 0)),
-    consumoValue: round2(detalle.reduce((sum, d) => sum + d.consumoValue, 0)),
-    inventarioFinalTeoricoValue: round2(
-      detalle.reduce((sum, d) => sum + d.inventarioFinalTeoricoValue, 0),
-    ),
-    inventarioFinalFisicoValue: round2(
-      detalle.reduce((sum, d) => sum + d.inventarioFinalFisicoValue, 0),
-    ),
-    desviacionValue: round2(detalle.reduce((sum, d) => sum + d.desviacionValue, 0)),
-  };
+  const consolidado = consolidarInventario(detalle);
 
   const plazo = plazoCierreMes(endDateAtMidnight, hoyColombia(), DIAS_PLAZO_CIERRE_INVENTARIO);
 
@@ -239,7 +193,7 @@ export async function setInventarioFinalFisico(
   // último día; pasado ese plazo, solo Administrador.
   const fecha = new Date(`${input.fecha}T00:00:00.000Z`);
   const plazo = plazoCierreMes(fecha, hoyColombia(), DIAS_PLAZO_CIERRE_INVENTARIO);
-  if (plazo?.vencido && role !== 'ADMINISTRADOR') {
+  if (plazo && !puedeCargarCierre(plazo, role)) {
     throw new HttpError(
       403,
       `El plazo para cargar o corregir este cierre venció el ${fechaCorta(plazo.hasta)} (${DIAS_PLAZO_CIERRE_INVENTARIO} días después de terminar el mes). Solicita a un Administrador que lo haga.`,
@@ -267,8 +221,7 @@ export async function setInventarioFinalFisico(
   // siguiente. El upsert del inicial lo audita el interceptor general.
   // Solo el CONTEO 2 (definitivo, ya reconteado y ajustado) se traslada; el
   // conteo 1 es únicamente para detectar diferencias contra el teórico.
-  const fechaInicialSiguiente =
-    input.conteo === 2 ? fechaInicialDelMesSiguiente(fecha) : null;
+  const fechaInicialSiguiente = fechaInicialQueGeneraElConteo(input.conteo, fecha);
 
   const registro = await prisma.$transaction(async (tx) => {
     const finalFisico = await tx.inventarioFinalFisico.upsert({

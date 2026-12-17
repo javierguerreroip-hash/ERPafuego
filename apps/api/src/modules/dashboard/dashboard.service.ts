@@ -2,6 +2,7 @@ import { CATEGORIAS_MONITOREO, type ArticuloCategoria } from '@erp-afuego/shared
 import { prisma } from '../../lib/prisma.js';
 import { calcularCostoPorcentaje, calcularUtilidadOperacional } from '../eventos/evento.calculations.js';
 import { getJuegoInventariosReporte } from '../juego-inventarios/juego-inventarios.service.js';
+import { resolverFuenteCmv } from './dashboard.calculations.js';
 
 function round2(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
@@ -90,13 +91,8 @@ export async function getDashboard(startDate: Date, endDate: Date) {
   // en los eventos. Costos totales y utilidad operativa siguen saliendo de
   // los consumos de eventos (rentabilidad evento por evento).
   const juego = await getJuegoInventariosReporte(startDate, endDate);
-  const hayConteoDos = juego.detalle.some((d) => d.inventarioFinalFisicoRegistrado);
-  const cmvArticulosSinConteo = hayConteoDos
-    ? juego.detalle.filter(
-        (d) =>
-          !d.inventarioFinalFisicoRegistrado && (d.inventarioInicialValue > 0 || d.comprasValue > 0),
-      ).length
-    : 0;
+  const { hayConteoDos, fuente: cmvFuente, articulosSinConteo: cmvArticulosSinConteo } =
+    resolverFuenteCmv(juego.detalle);
   const cmvMateriaPrima = hayConteoDos
     ? {
         valor: round2(juego.consolidado.cmv.valor),
@@ -119,7 +115,7 @@ export async function getDashboard(startDate: Date, endDate: Date) {
     costosTotales: indicador(costosTotalesValor),
     utilidadOperativa: utilidad,
     cmvMateriaPrima,
-    cmvFuente: hayConteoDos ? ('JUEGO_INVENTARIOS' as const) : ('CONSUMOS_EVENTOS' as const),
+    cmvFuente,
     cmvArticulosSinConteo,
     manoDeObra: indicador(categoriaTotales.MANO_DE_OBRA),
     serviciosTransporte: indicador(categoriaTotales.SERVICIO_TRANSPORTE),

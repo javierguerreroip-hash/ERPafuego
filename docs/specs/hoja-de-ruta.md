@@ -29,7 +29,7 @@ Convertir las casillas `[ ]` de las fichas en pruebas que corren solas, para que
 un cambio futuro no rompa una regla sin avisar. Por orden de riesgo (primero lo
 que toca dinero):
 
-1. **C1 · Inventario y CMV:** conteo #1/#2, plazo de 7 días, inicial del mes siguiente, CMV con conteo #2.
+1. **C1 · Inventario y CMV:** conteo #1/#2, plazo de 7 días, inicial del mes siguiente, CMV con conteo #2. **HECHA 2026-12-17:** la lógica por artículo se sacó a funciones puras (sin cambiar resultados) y se probaron los criterios de la ficha 04 (conteos, "sin registrar", plazo por rol, inicial del mes siguiente, CMV consolidado, parcial del Dashboard). 21 pruebas nuevas; en total 205 pasan.
 2. **C2 · Costo unitario y costos de evento:** regla única de costo, consumos, utilidad.
 3. **C3 · Nómina:** casos de la ficha 05 (entrada autorizada, tope semanal, almuerzo, incapacidad, deducciones). Ya hay una base sólida.
 4. **C4 · Cartera y Estado de Resultados:** saldos, estados y utilidad neta.

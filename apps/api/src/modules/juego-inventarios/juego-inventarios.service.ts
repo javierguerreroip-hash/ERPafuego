@@ -1,6 +1,6 @@
 import { prisma } from '../../lib/prisma.js';
 import { calcularCostoPorcentaje } from '../eventos/evento.calculations.js';
-import { calcularCMV } from './juego-inventarios.calculations.js';
+import { calcularFilaCMV, consolidarCMV } from './juego-inventarios.calculations.js';
 
 function round2(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
@@ -62,15 +62,12 @@ export async function getJuegoInventariosReporte(startDate: Date, endDate: Date)
     finalesFisicos.filter((f) => f.conteo === 2).map((f) => [f.articuloId, f]),
   );
 
+  // Las cuentas viven en juego-inventarios.calculations.ts (probadas contra
+  // los criterios de la ficha 04); aquí solo se arman los datos.
   const detalle = articulos.map((articulo) => {
     const inventarioInicialValue = inicialesMap.get(articulo.id) ?? 0;
     const comprasValue = round2(comprasMap.get(articulo.id) ?? 0);
-
     const finalFisico = finalesFisicosMap.get(articulo.id);
-    const inventarioFinalFisicoValue = finalFisico ? Number(finalFisico.value) : 0;
-    const inventarioFinalFisicoQuantity = finalFisico ? Number(finalFisico.quantity) : 0;
-
-    const cmvValue = calcularCMV(inventarioInicialValue, comprasValue, inventarioFinalFisicoValue);
 
     return {
       articuloId: articulo.id,
@@ -79,20 +76,18 @@ export async function getJuegoInventariosReporte(startDate: Date, endDate: Date)
       unit: articulo.unit,
       inventarioInicialValue,
       comprasValue,
-      inventarioFinalFisicoQuantity,
-      inventarioFinalFisicoValue,
-      inventarioFinalFisicoRegistrado: Boolean(finalFisico),
-      cmvValue,
+      ...calcularFilaCMV({
+        inicialValue: inventarioInicialValue,
+        comprasValue,
+        conteo2: finalFisico
+          ? { quantity: Number(finalFisico.quantity), value: Number(finalFisico.value) }
+          : null,
+      }),
     };
   });
 
-  const inventarioInicial = round2(detalle.reduce((sum, d) => sum + d.inventarioInicialValue, 0));
-  const comprasTotal = round2(detalle.reduce((sum, d) => sum + d.comprasValue, 0));
-  const inventarioFinalFisico = round2(
-    detalle.reduce((sum, d) => sum + d.inventarioFinalFisicoValue, 0),
-  );
-
-  const cmvValue = calcularCMV(inventarioInicial, comprasTotal, inventarioFinalFisico);
+  const { inventarioInicial, compras: comprasTotal, inventarioFinalFisico, cmv: cmvValue } =
+    consolidarCMV(detalle);
 
   return {
     start: startDate.toISOString(),
