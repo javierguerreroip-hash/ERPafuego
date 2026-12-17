@@ -30,3 +30,9 @@ export function calcularEstadoCartera(
   if (toDateOnlyUTC(hoy) > toDateOnlyUTC(fechaVencimiento)) return 'VENCIDA';
   return 'PENDIENTE';
 }
+
+// Solo una compra a CRÉDITO genera cuenta por pagar; una de contado ya está
+// pagada y no entra a la cartera (ficha 07).
+export function generaCuentaPorPagar(condicionPago: string): boolean {
+  return condicionPago === 'CREDITO';
+}

@@ -8,6 +8,7 @@ import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../middleware/error.middleware.js';
 import { archivoDeBandeja, marcarGuardada } from './bandeja.service.js';
 import { normalizarNumeroFactura, normalizarTexto } from './factura-calculos.js';
+import { generaCuentaPorPagar } from '../cartera/cartera.calculations.js';
 
 const includeRelations = {
   articulo: true,
@@ -199,7 +200,7 @@ export async function createCompraBatch(
       // Cuenta por Pagar (agrupada por proveedor + número de factura, no
       // por línea) — upsert porque varias compras pueden compartir la
       // misma factura.
-      if (input.condicionPago === 'CREDITO') {
+      if (generaCuentaPorPagar(input.condicionPago)) {
         await tx.cuentaPorPagar.upsert({
           where: {
             proveedorId_facturaNumero: {
@@ -345,7 +346,7 @@ export async function deleteCompra(id: string) {
     throw new HttpError(404, 'Compra no encontrada');
   }
 
-  if (compra.condicionPago === 'CREDITO') {
+  if (generaCuentaPorPagar(compra.condicionPago)) {
     const otrasCompras = await prisma.compra.count({
       where: {
         proveedorId: compra.proveedorId,
@@ -386,7 +387,7 @@ export async function deleteCompra(id: string) {
       data: { lastPurchasePrice: ultimaRestante ? ultimaRestante.unitPrice : 0 },
     });
 
-    if (compra.condicionPago === 'CREDITO') {
+    if (generaCuentaPorPagar(compra.condicionPago)) {
       const quedanCompras = await tx.compra.count({
         where: { proveedorId: compra.proveedorId, facturaNumero: compra.facturaNumero },
       });

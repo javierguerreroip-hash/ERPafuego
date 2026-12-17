@@ -10,6 +10,7 @@ Desde 2026-11-18, cada fila nueva debe enlazar a su ficha.
 
 | Fecha | Cambio | Hash |
 |---|---|---|
+| 2026-12-17 | Etapa C · C4 y C5: pruebas de cartera (ficha 07) y de la matriz de permisos por rol (ficha 08) sobre las rutas reales. La regla "solo el crédito genera cuenta por pagar" pasó a una función pura sin cambiar resultados. | pendiente |
 | 2026-12-17 | Etapa C · C2 y C3: pruebas automáticas de costos de evento y ranking (ficha 03) y de nómina (ficha 05). El ranking de opciones pasó a una función pura sin cambiar resultados. | pendiente |
 | 2026-12-17 | Etapa C · C1: pruebas automáticas de Inventario y CMV (criterios de la ficha 04); la lógica por artículo se movió a funciones puras sin cambiar resultados. Ficha: [04](04-inventario-cmv-resultados.md). | pendiente |
 | 2026-12-17 | Agenda de Eventos: botón "Ver cotización" (lista y edición) que abre el detalle de lo vendido, igual que en el CRM. Ficha: [06](06-crm-cotizaciones-agenda.md#3-agenda-de-eventos). | pendiente |
