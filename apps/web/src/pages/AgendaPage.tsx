@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
-  ESTADOS_ANTICIPO,
-  ESTADO_ANTICIPO_LABELS,
   type AgendaEventoDTO,
   type CotizacionDTO,
-  type EstadoAnticipo,
   type EventoDisponibleDTO,
 } from '@erp-afuego/shared';
 import { apiFetch } from '../lib/api';
@@ -14,18 +11,12 @@ import { PeriodPickerControls } from '../components/PeriodPickerControls';
 import { AgendaEventoFormModal } from '../components/AgendaEventoFormModal';
 import { CotizacionDetalleModal } from '../components/CotizacionDetalleModal';
 import { inputClass } from '../components/Field';
-import { formatCOP, formatDateOnly } from '../lib/format';
+import { formatDateOnly } from '../lib/format';
 
 interface Vendedor {
   id: string;
   name: string;
 }
-
-const ESTADO_COLORS: Record<EstadoAnticipo, string> = {
-  SIN_ANTICIPO: 'bg-red-100 text-red-700',
-  SALDO_PENDIENTE: 'bg-amber-100 text-amber-700',
-  ANTICIPO_PAGADO: 'bg-green-100 text-green-700',
-};
 
 function buildCalendarDays(start: string, end: string): string[] {
   const startDate = new Date(`${start}T00:00:00`);
@@ -63,7 +54,6 @@ export function AgendaPage() {
   const { start, end } = filter;
 
   const [vendedorId, setVendedorId] = useState('');
-  const [estado, setEstado] = useState('');
   const [search, setSearch] = useState('');
 
   const [registros, setRegistros] = useState<AgendaEventoDTO[]>([]);
@@ -84,7 +74,6 @@ export function AgendaPage() {
     try {
       const params = new URLSearchParams({ start, end });
       if (vendedorId) params.set('vendedorId', vendedorId);
-      if (estado) params.set('estado', estado);
       const data = await apiFetch<AgendaEventoDTO[]>(`/agenda?${params.toString()}`, { token });
       setRegistros(data);
     } catch (err) {
@@ -117,7 +106,7 @@ export function AgendaPage() {
   useEffect(() => {
     loadRegistros();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [start, end, vendedorId, estado]);
+  }, [start, end, vendedorId]);
 
   function openCreate() {
     setEditing(null);
@@ -196,14 +185,6 @@ export function AgendaPage() {
             </option>
           ))}
         </select>
-        <select value={estado} onChange={(e) => setEstado(e.target.value)} className={inputClass}>
-          <option value="">Todos los estados</option>
-          {ESTADOS_ANTICIPO.map((e) => (
-            <option key={e} value={e}>
-              {ESTADO_ANTICIPO_LABELS[e]}
-            </option>
-          ))}
-        </select>
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -229,14 +210,13 @@ export function AgendaPage() {
                 <th className="px-4 py-2">Dirección</th>
                 <th className="px-4 py-2">Hora</th>
                 <th className="px-4 py-2">Vendedor</th>
-                <th className="px-4 py-2">Saldo pendiente</th>
                 <th className="px-4 py-2">Vendido</th>
               </tr>
             </thead>
             <tbody>
               {filteredRegistros.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="px-4 py-6 text-center text-neutral-400">
+                  <td colSpan={9} className="px-4 py-6 text-center text-neutral-400">
                     No hay eventos en la agenda para este filtro.
                   </td>
                 </tr>
@@ -257,11 +237,6 @@ export function AgendaPage() {
                     <td className="px-4 py-2">{r.direccion || '—'}</td>
                     <td className="px-4 py-2">{r.horaServicio || '—'}</td>
                     <td className="px-4 py-2">{r.vendedorNombre ?? '—'}</td>
-                    <td className="px-4 py-2">
-                      <span className={`rounded-full px-2 py-0.5 text-xs ${ESTADO_COLORS[r.estadoAnticipo]}`}>
-                        {formatCOP(r.saldoPendiente)}
-                      </span>
-                    </td>
                     <td className="px-4 py-2">
                       {r.cotizacionId && cotizaciones.get(r.cotizacionId) ? (
                         <button
@@ -308,7 +283,7 @@ export function AgendaPage() {
                         <button
                           key={ev.id}
                           onClick={() => openEdit(ev)}
-                          className={`block w-full truncate rounded px-1 py-0.5 text-left ${ESTADO_COLORS[ev.estadoAnticipo]}`}
+                          className="block w-full truncate rounded bg-orange-100 px-1 py-0.5 text-left text-orange-800"
                           title={`${ev.clienteNombre} — ${ev.opcionMenuNombre}`}
                         >
                           {ev.clienteNombre}

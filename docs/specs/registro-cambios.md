@@ -10,6 +10,7 @@ Desde 2026-11-18, cada fila nueva debe enlazar a su ficha.
 
 | Fecha | Cambio | Hash |
 |---|---|---|
+| 2026-12-23 | Agenda: se quita el saldo pendiente y el filtro y colores por estado de anticipo; el saldo se consulta en Cartera. | pendiente |
 | 2026-12-23 | Ventas: botón "Facturar con consumo incluido" (el total no cambia; se separa el impuesto desde adentro del precio). | pendiente |
 | 2026-12-22 | Impuestos: en las ventas sin impuesto, la proyección toma el consumo como incluido en el precio (regla del dueño). | pendiente |
 | 2026-12-22 | Nueva pantalla de Impuestos (ficha 09): proyección por bimestre discriminada, sin restar IVA de compras. Tarifas, UVT y fechas editables. | pendiente |
