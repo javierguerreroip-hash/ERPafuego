@@ -104,6 +104,7 @@ describe('ficha 08 · cobertura de la prueba', () => {
       'articulos', 'opciones-menu', 'clientes', 'proveedores', 'compras', 'tax-rates', 'eventos',
       'inventario', 'dashboard', 'gastos-administrativos', 'juego-inventarios', 'estado-resultados',
       'nomina', 'negocios', 'agenda', 'cartera', 'usuarios', 'cotizaciones', 'auditoria', 'notificaciones',
+      'impuestos',
     ]) {
       expect(prefijos.has(esperado), `falta el módulo ${esperado}`).toBe(true);
     }
@@ -181,6 +182,18 @@ describe('ficha 08 · usuario Cocina/Nómina', () => {
     }
     expect(permitidas).toContain('POST /nomina/turnos/marcar-entrada');
     expect(permitidas).toContain('PUT /nomina/turnos/marcar-salida');
+  });
+});
+
+describe('ficha 09 · Impuestos', () => {
+  it('solo Administrador y Consulta lo ven, y solo el Administrador escribe', () => {
+    for (const r of rutasDe('impuestos')) {
+      expect(laPeticionPasa(r, 'ADMINISTRADOR'), etiqueta(r)).toBe(true);
+      expect(laPeticionPasa(r, 'CONSULTA'), etiqueta(r)).toBe(esLectura(r));
+      for (const rol of ['OPERACION', 'VENTAS', 'COCINA_NOMINA'] as const) {
+        expect(laPeticionPasa(r, rol), etiqueta(r) + " " + rol).toBe(false);
+      }
+    }
   });
 });
 

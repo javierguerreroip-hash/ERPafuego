@@ -19,6 +19,7 @@ import { CRMPage } from './pages/CRMPage';
 import { CotizacionesPage } from './pages/CotizacionesPage';
 import { AgendaPage } from './pages/AgendaPage';
 import { CarteraPage } from './pages/CarteraPage';
+import { ImpuestosPage } from './pages/ImpuestosPage';
 import { UsuariosPage } from './pages/UsuariosPage';
 import { AuditoriaPage } from './pages/AuditoriaPage';
 import { ProtectedRoute } from './routes/ProtectedRoute';
@@ -66,6 +67,7 @@ export default function App() {
                 <Route path="/cotizaciones" element={<CotizacionesPage />} />
                 <Route path="/agenda" element={<AgendaPage />} />
                 <Route path="/cartera" element={<CarteraPage />} />
+                <Route path="/impuestos" element={<ImpuestosPage />} />
                 <Route path="/usuarios" element={<UsuariosPage />} />
                 <Route path="/auditoria" element={<AuditoriaPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />

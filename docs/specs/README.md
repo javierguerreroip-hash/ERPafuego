@@ -38,6 +38,7 @@ Las pruebas automáticas viven junto al código (`*.test.ts`) y se corren con `n
 | 06 | [CRM, Cotizaciones y Agenda](06-crm-cotizaciones-agenda.md) | Flujo comercial completo y trazabilidad del vendedor |
 | 07 | [Cartera](07-cartera.md) | Cuentas por cobrar y por pagar, abonos |
 | 08 | [Transversal](08-transversal.md) | Roles y permisos, auditoría, notificaciones, usuarios, búsqueda, celular, exportación |
+| 09 | [Impuestos](09-impuestos.md) | Proyección por bimestre: consumo, IVA, SIMPLE e ICA; fechas y pagos |
 | — | [Registro de cambios](registro-cambios.md) | Qué se cambió y cuándo desde el lanzamiento |
 | — | [Diferencias por confirmar](diferencias-por-confirmar.md) | Cosas donde la documentación vieja y el código no coinciden |
 | — | [Hoja de ruta](hoja-de-ruta.md) | Etapas para terminar de organizar el sistema por especificaciones |

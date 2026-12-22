@@ -1,6 +1,6 @@
 # Propuesta 009 · Pantalla de Impuestos (proyección por bimestre)
 
-**Fecha:** 2026-12-22 · **Módulos:** nuevo (Impuestos); lee Ventas, Compras y Parámetros Fiscales · **Estado:** PROPUESTA, pendiente de aprobación. Sin código.
+**Fecha:** 2026-12-22 · **Módulos:** nuevo (Impuestos); lee Ventas, Compras y Parámetros Fiscales · **Estado:** APROBADA 2026-12-22 **sin restar el IVA de las compras** y construida: ver [ficha 09](../09-impuestos.md), que manda sobre este texto.
 
 ## Petición del dueño
 > Que la proyección cruce el IVA de mis compras (las facturas que llegan a la bandeja) con el IVA de mis ventas, para proyectar un impuesto a pagar más real.

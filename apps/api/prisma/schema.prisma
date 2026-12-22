@@ -902,3 +902,31 @@ model FacturaPendiente {
   @@index([estado])
   @@map("facturas_pendientes")
 }
+
+// Pantalla de Impuestos (ficha 09, 2026-12-22). Tarifas, UVT y fechas son
+// datos editables porque la ley los cambia; nunca van fijos en el código.
+model ImpuestoParametros {
+  id        String   @id @default(uuid())
+  anio      Int      @unique
+  uvt       Decimal  @db.Decimal(12, 2)
+  icaPorMil Decimal  @db.Decimal(6, 3)
+  tramos    Json
+  fechas    Json
+  nota      String   @default("")
+  updatedAt DateTime @updatedAt
+
+  @@map("impuesto_parametros")
+}
+
+model ImpuestoPago {
+  id            String   @id @default(uuid())
+  anio          Int
+  bimestre      Int
+  fecha         DateTime
+  valor         Decimal  @db.Decimal(14, 2)
+  registradoPor String
+  createdAt     DateTime @default(now())
+
+  @@unique([anio, bimestre])
+  @@map("impuesto_pagos")
+}

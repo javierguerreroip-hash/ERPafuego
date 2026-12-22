@@ -28,6 +28,7 @@ const NAV_ITEMS: { to: string; label: string; roles: UserRole[] }[] = [
   { to: '/juego-inventarios', label: 'Juego de Inventarios (CMV)', roles: READ_ACCESS },
   { to: '/gastos-administrativos', label: 'Gastos Administrativos', roles: READ_ACCESS },
   { to: '/estado-resultados', label: 'Estado de Resultados', roles: READ_ACCESS },
+  { to: '/impuestos', label: 'Impuestos', roles: ['ADMINISTRADOR', 'CONSULTA'] },
   { to: '/tax-rates', label: 'Parámetros Fiscales', roles: READ_ACCESS },
   { to: '/mi-turno', label: 'Mi Turno', roles: ['COCINA_NOMINA'] },
   {
