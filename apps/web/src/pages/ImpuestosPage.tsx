@@ -113,7 +113,15 @@ export function ImpuestosPage() {
             Próximo pago: {BIMESTRE_LABELS[proximo.bimestre - 1]}, hasta el {formatDateOnly(proximo.fechaLimite)}
           </p>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-            <KpiCard label="Consumo (IPO)" value={proximo.proyectado.ipo} />
+            <KpiCard
+              label="Consumo (IPO)"
+              value={proximo.proyectado.ipo}
+              nota={
+                proximo.proyectado.ipoIncluido > 0
+                  ? `Incluye ${formatCOP(proximo.proyectado.ipoIncluido)} de ventas sin impuesto`
+                  : undefined
+              }
+            />
             <KpiCard label="IVA" value={proximo.proyectado.iva} />
             <KpiCard label="SIMPLE sin ICA" value={proximo.proyectado.simpleSinIca} />
             <KpiCard label="ICA (dentro del SIMPLE)" value={proximo.proyectado.ica} />
@@ -155,11 +163,16 @@ export function ImpuestosPage() {
                       SIMPLE {porcentaje(b.proyectado.tarifaSimple)} · {b.ventas.length} evento(s)
                     </p>
                     {b.ventasSinImpuesto > 0 && (
-                      <p className="text-xs text-amber-700">{b.ventasSinImpuesto} sin impuesto: revisar</p>
+                      <p className="text-xs text-amber-700">{b.ventasSinImpuesto} sin impuesto: consumo incluido en el precio</p>
                     )}
                   </td>
                   <td className="px-3 py-2">{formatCOP(b.proyectado.ingresos)}</td>
-                  <td className="px-3 py-2">{formatCOP(b.proyectado.ipo)}</td>
+                  <td className="px-3 py-2">
+                    {formatCOP(b.proyectado.ipo)}
+                    {b.proyectado.ipoIncluido > 0 && (
+                      <p className="text-xs text-amber-700">incluido: {formatCOP(b.proyectado.ipoIncluido)}</p>
+                    )}
+                  </td>
                   <td className="px-3 py-2">{formatCOP(b.proyectado.iva)}</td>
                   <td className="px-3 py-2">{formatCOP(b.proyectado.simpleSinIca)}</td>
                   <td className="px-3 py-2">{formatCOP(b.proyectado.ica)}</td>
@@ -207,7 +220,9 @@ export function ImpuestosPage() {
                 <div className="text-right">
                   <p>{formatCOP(v.base)}</p>
                   <p className={`text-xs ${v.impuesto > 0 ? 'text-neutral-500' : 'text-amber-700'}`}>
-                    {v.impuesto > 0 ? `${v.impuestoNombre}: ${formatCOP(v.impuesto)}` : 'Sin impuesto'}
+                    {v.impuesto > 0
+                      ? `${v.impuestoNombre}: ${formatCOP(v.impuesto)}`
+                      : `Sin impuesto · consumo incluido: ${formatCOP(v.consumoIncluido)}`}
                   </p>
                 </div>
               </li>

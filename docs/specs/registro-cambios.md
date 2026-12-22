@@ -10,6 +10,7 @@ Desde 2026-11-18, cada fila nueva debe enlazar a su ficha.
 
 | Fecha | Cambio | Hash |
 |---|---|---|
+| 2026-12-22 | Impuestos: en las ventas sin impuesto, la proyección toma el consumo como incluido en el precio (regla del dueño). | pendiente |
 | 2026-12-22 | Nueva pantalla de Impuestos (ficha 09): proyección por bimestre discriminada, sin restar IVA de compras. Tarifas, UVT y fechas editables. | pendiente |
 | 2026-12-22 | Propuesta 009 (pantalla de Impuestos), solo documentación. | pendiente |
 | 2026-12-22 | Cartera: % del saldo pendiente (sobre la base antes de impuestos y sobre el total) en Cuentas por Cobrar, Excel y PDF. | pendiente |

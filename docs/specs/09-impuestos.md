@@ -12,7 +12,7 @@ Saber cuánto hay que separar para impuestos en cada bimestre y cuándo pagarlo,
 - **SIMPLE:** tarifa del tramo (según los ingresos del bimestre en UVT) aplicada a **todo** el ingreso, incluidas las ventas sin impuesto.
 - **ICA:** va **dentro** del SIMPLE. Se muestra como parte de él (ingresos × tarifa por mil, sin exceder el SIMPLE) y no se suma otra vez.
 - **Total = SIMPLE + IPO + IVA + otros impuestos cobrados.**
-- Las ventas **sin impuesto** se señalan para revisarlas.
+- **Ventas sin impuesto** (regla del dueño, 2026-12-22): al facturarlas, el valor vendido **ya incluye** el impuesto al consumo. En la proyección se desagrega: base = valor ÷ 1,08 y consumo = valor − base ($1.000.000 = $925.926 + $74.074). El SIMPLE se calcula sobre la base. La tarifa sale de Parámetros Fiscales (el impuesto cuyo nombre dice "consumo"). No cambia la venta ni la cartera.
 - No incluye descuentos por aporte a pensión ni por pagos con tarjeta, ni el IVA de compras.
 - **Parámetros editables por año:** UVT, tarifas por tramo, ICA por mil, seis fechas límite y una nota. Valores cargados:
   - **2026:** UVT $52.374 · 3,1 / 3,4 / 4,0 / 4,5 % · ICA 11,50 por mil.
@@ -32,6 +32,7 @@ Saber cuánto hay que separar para impuestos en cada bimestre y cuándo pagarlo,
 - [x] Un evento futuro no entra en "por pagar" y sí en "proyectado". _(prueba automática)_
 - [x] Cambiar una tarifa o la UVT recalcula sin tocar el código. _(prueba automática)_
 - [x] Operación, Ventas y Cocina/Nómina no entran; Consulta no puede escribir. _(prueba automática de permisos)_
+- [x] Una venta de $1.000.000 sin impuesto proyecta base $925.926 e IPO $74.074. _(prueba automática)_
 - [ ] Las cifras de un bimestre conocido coinciden con las del contador.
 
 ## Pruebas que lo vigilan

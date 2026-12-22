@@ -29,6 +29,8 @@ export interface LiquidacionImpuestosDTO {
   ingresos: number;
   iva: number;
   ipo: number;
+  // Parte del IPO que va incluida en el precio de ventas sin impuesto.
+  ipoIncluido: number;
   otros: number;
   tarifaSimple: number;
   // SIMPLE total (incluye ICA).
@@ -46,6 +48,8 @@ export interface VentaImpuestoDTO {
   impuestoNombre: string | null;
   impuesto: number;
   porRealizar: boolean;
+  // Venta sin impuesto: consumo que va dentro de su precio al facturarla.
+  consumoIncluido: number;
 }
 
 export interface BimestreImpuestosDTO {
