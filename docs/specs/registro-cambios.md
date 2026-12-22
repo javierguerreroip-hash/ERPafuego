@@ -10,6 +10,7 @@ Desde 2026-11-18, cada fila nueva debe enlazar a su ficha.
 
 | Fecha | Cambio | Hash |
 |---|---|---|
+| 2026-12-22 | Propuesta 009 (pantalla de Impuestos), solo documentación. | pendiente |
 | 2026-12-22 | Cartera: % del saldo pendiente (sobre la base antes de impuestos y sobre el total) en Cuentas por Cobrar, Excel y PDF. | pendiente |
 | 2026-12-22 | Propuesta en ficha 07: % del saldo pendiente para revisar retenciones, solo documentación. | pendiente |
 | 2026-12-22 | Cartera (propuesta 007, en parte): selector Total / Mes en las tarjetas por cobrar; "Total por cobrar" solo eventos ya realizados; tarjeta nueva "Por cobrar futuro"; "vencido" se calcula con el día de Colombia. | pendiente |
