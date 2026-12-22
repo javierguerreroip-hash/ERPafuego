@@ -46,7 +46,7 @@ Cotización ──crea──▶ Negocio (CRM, "Cotizado") ──ganar──▶ V
 - [x] El historial muestra v1 (reconstruida) y v2 con el detalle del cambio, el valor antes → después, el motivo, el usuario y la fecha; se puede descargar el PDF de cada versión. _(verificado por el dueño, 2026-12)_
 - [ ] Los consumos y costos de la venta no cambian al modificar la cotización; Cartera recalcula el saldo.
 - [ ] Un usuario de Operación o Ventas no puede modificar la cotización de un evento con fecha pasada, ni dejar el valor por debajo de lo ya pagado (solo Administrador).
-- [ ] Una línea "Descuento" con valor negativo resta del total; otra línea con valor negativo se rechaza.
+- [x] Una línea "Descuento" con valor negativo resta del total; otra línea con valor negativo se rechaza. _(prueba automática, 2026-12-17)_
 - [ ] Editar con el botón normal una cotización vendida está bloqueado (el servidor lo rechaza).
 
 ### Pruebas
@@ -93,7 +93,7 @@ Cotización ──crea──▶ Negocio (CRM, "Cotizado") ──ganar──▶ V
 - [ ] Cambiar la fecha de la venta cambia la fecha en la Agenda sin tocar nada más.
 - [x] En la Agenda, "Ver cotización" abre el detalle de lo vendido de esa venta, tanto desde la lista como desde la edición. _(verificado por el dueño, 2026-12)_
 - [ ] Una venta antigua sin cotización no muestra el botón.
-- [ ] Un evento con anticipo igual al valor aparece "anticipo pagado".
+- [x] Un evento con anticipo igual al valor aparece "anticipo pagado". _(prueba automática, 2026-12-17)_
 - [ ] Crear/editar/eliminar un registro suma una notificación no leída al resto del equipo.
 
 ### Prueba
