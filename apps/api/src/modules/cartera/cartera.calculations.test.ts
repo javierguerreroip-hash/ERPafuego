@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { calcularEstadoCartera, calcularSaldoPendiente, generaCuentaPorPagar } from './cartera.calculations.js';
+import {
+  calcularEstadoCartera,
+  calcularSaldoPendiente,
+  calcularTotalesPorCobrar,
+  generaCuentaPorPagar,
+  hoyColombia,
+} from './cartera.calculations.js';
 
 describe('calcularSaldoPendiente', () => {
   it('CxC: valor facturado − anticipo − abonos', () => {
@@ -72,5 +78,55 @@ describe('ficha 07 · casos de aceptación', () => {
   it('una compra de contado no genera cuenta por pagar; una a crédito sí', () => {
     expect(generaCuentaPorPagar('CONTADO')).toBe(false);
     expect(generaCuentaPorPagar('CREDITO')).toBe(true);
+  });
+});
+
+// ── Tarjetas por cobrar (ficha 07, 2026-12-22) ────────────────────────────
+describe('calcularTotalesPorCobrar', () => {
+  const hoy = new Date('2026-12-22T10:00:00Z');
+  const fila = (dia: string, saldoPendiente: number) => ({
+    fechaEvento: `${dia}T00:00:00.000Z`,
+    saldoPendiente,
+  });
+  const filas = [
+    fila('2026-11-10', 500_000), // noviembre, vencido
+    fila('2026-12-03', 200_000), // diciembre, vencido
+    fila('2026-12-03', -933_334), // pago de más: ni suma ni resta
+    fila('2026-12-22', 100_000), // hoy: ejecutado, aún no vencido
+    fila('2026-12-30', 700_000), // futuro del mismo mes
+    fila('2027-01-15', 900_000), // futuro de otro mes
+  ];
+
+  it('en Total: ejecutados (pendientes y vencidos) separados de los futuros', () => {
+    expect(calcularTotalesPorCobrar(filas, hoy)).toEqual({
+      totalPorCobrar: 800_000,
+      totalPorCobrarVencido: 700_000,
+      totalPorCobrarFuturo: 1_600_000,
+    });
+  });
+
+  it('por mes: solo los eventos de ese mes', () => {
+    expect(calcularTotalesPorCobrar(filas, hoy, '2026-12')).toEqual({
+      totalPorCobrar: 300_000,
+      totalPorCobrarVencido: 200_000,
+      totalPorCobrarFuturo: 700_000,
+    });
+    expect(calcularTotalesPorCobrar(filas, hoy, '2026-11').totalPorCobrar).toBe(500_000);
+  });
+
+  it('un mes sin ventas da todo en cero', () => {
+    expect(calcularTotalesPorCobrar(filas, hoy, '2026-01')).toEqual({
+      totalPorCobrar: 0,
+      totalPorCobrarVencido: 0,
+      totalPorCobrarFuturo: 0,
+    });
+  });
+
+  it('usa el día de Colombia: a las 9 p. m. el evento de hoy no está vencido', () => {
+    const nueveDeLaNoche = hoyColombia(new Date('2026-12-23T02:00:00Z'));
+    const r = calcularTotalesPorCobrar([fila('2026-12-22', 100_000)], nueveDeLaNoche);
+    expect(r.totalPorCobrar).toBe(100_000);
+    expect(r.totalPorCobrarVencido).toBe(0);
+    expect(calcularEstadoCartera(100_000, new Date('2026-12-22T00:00:00Z'), nueveDeLaNoche)).toBe('PENDIENTE');
   });
 });

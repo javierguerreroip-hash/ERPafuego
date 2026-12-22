@@ -17,6 +17,11 @@ desde cuándo y qué está vencido.
 - **Abonos:** se guardan en un registro propio (fecha, valor y quién lo registró). **Nunca se sobrescribe un "saldo"**: se recalcula sumando abonos.
 - **Editar un abono (2026-09-29):** valor o fecha. Funciona igual para CxC y CxP. **Solo el Administrador.** No existe borrar abonos (no se ha pedido).
 - Tableros independientes con totales (total y vencido), filtros por cliente/proveedor, estado y rango de fechas, y buscador.
+- **Tarjetas por cobrar (2026-12-22):** tienen un selector **Total / Mes** (por fecha del evento). Hay tres:
+  - **Total por cobrar:** saldos de eventos **ya realizados** (fecha de hoy o anterior, hora de Colombia), pendientes y vencidos.
+  - **Por cobrar vencido:** de los anteriores, los que ya pasaron su fecha.
+  - **Por cobrar futuro:** saldos de eventos con fecha posterior a hoy.
+  - Un saldo negativo (pago de más) no resta en ninguna. Las tarjetas de por pagar no usan el selector.
 - Exportación a Excel y PDF.
 - Una venta con **abonos** no se puede eliminar; una factura con abonos no permite eliminar su compra.
 
@@ -34,6 +39,8 @@ desde cuándo y qué está vencido.
 - [Propuesta 008](propuestas/008-pagos-solo-en-cartera.md): anticipos, abonos y pagos totales se registran solo en Cartera; la Agenda solo consulta.
 
 ## Criterios de aceptación
+- [ ] "Total por cobrar" no incluye eventos futuros, que aparecen en "Por cobrar futuro".
+- [ ] Al elegir "Mes" las tres tarjetas por cobrar muestran solo los eventos de ese mes.
 - [x] Una venta de $1.000.000 con anticipo de $300.000 y un abono de $200.000 tiene saldo $500.000 y estado Pendiente. _(prueba automática, 2026-12-17)_
 - [x] Con la fecha del evento ya pasada y saldo > 0, el estado es Vencida. _(prueba automática, 2026-12-17)_
 - [x] Una compra de contado no genera cuenta por pagar. _(prueba automática, 2026-12-17)_

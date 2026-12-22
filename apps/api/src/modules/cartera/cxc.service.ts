@@ -3,7 +3,7 @@ import { nombreOpcionesEvento } from '../eventos/evento-opciones.js';
 import type { AbonoInput } from '@erp-afuego/shared';
 import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../middleware/error.middleware.js';
-import { calcularEstadoCartera, calcularSaldoPendiente } from './cartera.calculations.js';
+import { calcularEstadoCartera, calcularSaldoPendiente, hoyColombia } from './cartera.calculations.js';
 
 function round2(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
@@ -40,7 +40,7 @@ export async function listCxC(filters: {
     orderBy: { fecha: 'desc' },
   });
 
-  const hoy = new Date();
+  const hoy = hoyColombia();
   const resultados = eventos.map((evento) => {
     const valorTotalFacturado = Number(evento.valorDespuesImpuestos);
     const anticipo = evento.agenda ? Number(evento.agenda.anticipo) : 0;

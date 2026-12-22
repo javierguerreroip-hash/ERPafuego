@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { abonoSchema } from '@erp-afuego/shared';
+import { calcularTotalesPorCobrar, hoyColombia } from './cartera.calculations.js';
 import * as abonoService from './abono.service.js';
 import * as cxcService from './cxc.service.js';
 import * as cxpService from './cxp.service.js';
@@ -65,15 +66,18 @@ export async function updateAbonoHandler(req: Request, res: Response, next: Next
   }
 }
 
-export async function totalesHandler(_req: Request, res: Response, next: NextFunction) {
+export async function totalesHandler(req: Request, res: Response, next: NextFunction) {
   try {
+    const mes =
+      typeof req.query.mes === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(req.query.mes)
+        ? req.query.mes
+        : undefined;
     const [cxc, cxp] = await Promise.all([cxcService.listCxC({}), cxpService.listCxP({})]);
     const sum = (rows: { saldoPendiente: number }[]) =>
       Math.round(rows.reduce((s, r) => s + r.saldoPendiente, 0) * 100) / 100;
 
     res.json({
-      totalPorCobrar: sum(cxc),
-      totalPorCobrarVencido: sum(cxc.filter((r) => r.estado === 'VENCIDA')),
+      ...calcularTotalesPorCobrar(cxc, hoyColombia(), mes),
       totalPorPagar: sum(cxp),
       totalPorPagarVencido: sum(cxp.filter((r) => r.estado === 'VENCIDA')),
     });

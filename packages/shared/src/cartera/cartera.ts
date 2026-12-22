@@ -66,6 +66,7 @@ export interface CuentaPorPagarDTO {
 export interface CarteraTotalesDTO {
   totalPorCobrar: number;
   totalPorCobrarVencido: number;
+  totalPorCobrarFuturo: number;
   totalPorPagar: number;
   totalPorPagarVencido: number;
 }

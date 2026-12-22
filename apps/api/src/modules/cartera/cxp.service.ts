@@ -2,7 +2,7 @@ import type { Abono, Compra, User } from '@prisma/client';
 import type { AbonoInput } from '@erp-afuego/shared';
 import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../middleware/error.middleware.js';
-import { calcularEstadoCartera, calcularSaldoPendiente } from './cartera.calculations.js';
+import { calcularEstadoCartera, calcularSaldoPendiente, hoyColombia } from './cartera.calculations.js';
 
 function round2(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
@@ -47,7 +47,7 @@ export async function listCxP(filters: {
     comprasPorCuenta.set(key, lista);
   }
 
-  const hoy = new Date();
+  const hoy = hoyColombia();
   const resultados = [];
   for (const cuenta of cuentas) {
     const comprasCuenta = comprasPorCuenta.get(`${cuenta.proveedorId}::${cuenta.facturaNumero}`) ?? [];

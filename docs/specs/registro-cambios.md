@@ -10,6 +10,7 @@ Desde 2026-11-18, cada fila nueva debe enlazar a su ficha.
 
 | Fecha | Cambio | Hash |
 |---|---|---|
+| 2026-12-22 | Cartera (propuesta 007, en parte): selector Total / Mes en las tarjetas por cobrar; "Total por cobrar" solo eventos ya realizados; tarjeta nueva "Por cobrar futuro"; "vencido" se calcula con el día de Colombia. | pendiente |
 | 2026-12-22 | Propuesta 008 (pagos de clientes solo en Cartera), solo documentación. | pendiente |
 | 2026-12-22 | Propuesta 007 (Cartera: total por cobrar por período y sin eventos futuros), solo documentación. | pendiente |
 | 2026-12-22 | Ficha 06: guía de revisión manual ([revision-manual-06](revision-manual-06.md)) y dos casillas más marcadas que ya cubrían las pruebas (descuento negativo y anticipo pagado). | pendiente |

@@ -1,6 +1,6 @@
 # Propuesta 007 · Cartera: "Total por cobrar" por período y sin eventos futuros
 
-**Fecha:** 2026-12-22 · **Módulos:** Cartera (CxC) · **Estado:** PROPUESTA, pendiente de aprobación. Sin código.
+**Fecha:** 2026-12-22 · **Módulos:** Cartera (CxC) · **Estado:** APROBADA EN PARTE el 2026-12-22 y construida: selector **Total / Mes** (no Día, Semana ni Personalizado), "Total por cobrar" solo con eventos ejecutados y una tarjeta nueva **"Por cobrar futuro"**. Los avisos de abono de más, "Saldo a favor", la marca "Por ejecutar" y el anticipo en el historial no se han aprobado.
 
 ## Petición del dueño
 > En la tarjeta que dice "total por cobrar" aplícale los filtros por mes y que se puedan personalizar, para ver qué se debe cobrar por mes; y que no sume eventos que no se hayan ejecutado, es decir, eventos futuros.

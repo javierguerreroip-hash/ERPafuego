@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import {
   ESTADOS_CARTERA,
   ESTADO_CARTERA_LABELS,
@@ -45,6 +45,11 @@ const ESTADO_COLORS: Record<string, string> = {
   VENCIDA: 'bg-red-100 text-red-700',
 };
 
+// Mes actual (AAAA-MM) en hora de Colombia.
+function mesDeHoy(): string {
+  return new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 7);
+}
+
 export function CarteraPage() {
   const { token, user } = useAuth();
   const readOnly = user?.role === 'CONSULTA';
@@ -58,6 +63,11 @@ export function CarteraPage() {
   const [search, setSearch] = useState('');
 
   const [totales, setTotales] = useState<CarteraTotalesDTO | null>(null);
+  // Selector de las tarjetas por cobrar: toda la historia o un mes (ficha 07).
+  const [alcance, setAlcance] = useState<'TOTAL' | 'MES'>('TOTAL');
+  const [mes, setMes] = useState(mesDeHoy);
+  // Evita que una respuesta atrasada pise la del mes elegido de último.
+  const pedidoTotales = useRef(0);
   const [cxc, setCxc] = useState<CuentaPorCobrarDTO[]>([]);
   const [cxp, setCxp] = useState<CuentaPorPagarDTO[]>([]);
   const [clientes, setClientes] = useState<ClienteDTO[]>([]);
@@ -75,9 +85,11 @@ export function CarteraPage() {
   >(null);
 
   async function loadTotales() {
+    const pedido = ++pedidoTotales.current;
     try {
-      const data = await apiFetch<CarteraTotalesDTO>('/cartera/totales', { token });
-      setTotales(data);
+      const query = alcance === 'MES' ? `?mes=${mes}` : '';
+      const data = await apiFetch<CarteraTotalesDTO>(`/cartera/totales${query}`, { token });
+      if (pedido === pedidoTotales.current) setTotales(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al cargar los totales');
     }
@@ -117,10 +129,14 @@ export function CarteraPage() {
   }
 
   useEffect(() => {
-    loadTotales();
     loadAuxiliares();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    loadTotales();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [alcance, mes]);
 
   useEffect(() => {
     loadTab();
@@ -197,11 +213,56 @@ export function CarteraPage() {
       </div>
 
       {totales && (
-        <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-          <KpiCard label="Total por cobrar" value={totales.totalPorCobrar} highlight />
-          <KpiCard label="Por cobrar vencido" value={totales.totalPorCobrarVencido} negative />
-          <KpiCard label="Total por pagar" value={totales.totalPorPagar} />
-          <KpiCard label="Por pagar vencido" value={totales.totalPorPagarVencido} negative />
+        <div className="mb-4 space-y-3">
+          <div>
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <span className="text-sm font-medium text-neutral-700">Por cobrar</span>
+              <select
+                aria-label="Ver por cobrar"
+                value={alcance}
+                onChange={(e) => setAlcance(e.target.value as 'TOTAL' | 'MES')}
+                className={`${inputClass} w-auto`}
+              >
+                <option value="TOTAL">Total</option>
+                <option value="MES">Mes</option>
+              </select>
+              {alcance === 'MES' && (
+                <input
+                  type="month"
+                  aria-label="Mes del evento"
+                  value={mes}
+                  onChange={(e) => setMes(e.target.value || mesDeHoy())}
+                  className={`${inputClass} w-auto`}
+                />
+              )}
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <KpiCard
+                label="Total por cobrar"
+                value={totales.totalPorCobrar}
+                highlight
+                nota="Eventos ya realizados: pendientes y vencidos"
+              />
+              <KpiCard
+                label="Por cobrar vencido"
+                value={totales.totalPorCobrarVencido}
+                negative
+                nota="Ya pasó la fecha del evento"
+              />
+              <KpiCard
+                label="Por cobrar futuro"
+                value={totales.totalPorCobrarFuturo}
+                nota="Eventos que aún no se realizan"
+              />
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-sm font-medium text-neutral-700">Por pagar</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <KpiCard label="Total por pagar" value={totales.totalPorPagar} />
+              <KpiCard label="Por pagar vencido" value={totales.totalPorPagarVencido} negative />
+            </div>
+          </div>
         </div>
       )}
 

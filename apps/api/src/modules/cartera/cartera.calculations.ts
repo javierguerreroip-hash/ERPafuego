@@ -36,3 +36,33 @@ export function calcularEstadoCartera(
 export function generaCuentaPorPagar(condicionPago: string): boolean {
   return condicionPago === 'CREDITO';
 }
+
+// "Hoy" en hora de Colombia (UTC-5, sin horario de verano), para leerse con
+// getters UTC: un evento de hoy no debe verse vencido desde las 7 p. m.
+export function hoyColombia(ahora: Date = new Date()): Date {
+  return new Date(ahora.getTime() - 5 * 3600 * 1000);
+}
+
+// Tarjetas "por cobrar" (ficha 07, 2026-12-22). `mes` (AAAA-MM) filtra por la
+// fecha del evento; sin él se suma toda la historia. Un saldo en 0 o negativo
+// (pago de más) no suma ni resta.
+export function calcularTotalesPorCobrar(
+  filas: { fechaEvento: string; saldoPendiente: number }[],
+  hoy: Date,
+  mes?: string,
+) {
+  const diaHoy = hoy.toISOString().slice(0, 10);
+  const conSaldo = filas
+    .filter((f) => !mes || f.fechaEvento.slice(0, 7) === mes)
+    .filter((f) => f.saldoPendiente > 0)
+    .map((f) => ({ dia: f.fechaEvento.slice(0, 10), saldo: f.saldoPendiente }));
+  const sumar = (lista: typeof conSaldo) =>
+    Math.round(lista.reduce((total, f) => total + f.saldo, 0) * 100) / 100;
+
+  return {
+    // Eventos ya realizados (hoy incluido): pendientes + vencidos.
+    totalPorCobrar: sumar(conSaldo.filter((f) => f.dia <= diaHoy)),
+    totalPorCobrarVencido: sumar(conSaldo.filter((f) => f.dia < diaHoy)),
+    totalPorCobrarFuturo: sumar(conSaldo.filter((f) => f.dia > diaHoy)),
+  };
+}
