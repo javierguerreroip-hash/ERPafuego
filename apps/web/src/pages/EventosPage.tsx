@@ -5,6 +5,7 @@ import {
   type EventoDTO,
   type EventoInput,
   type OpcionMenuDTO,
+  calcularRankingVendedores,
   type RankingOpcionesReporteDTO,
   type TaxRateDTO,
   type VendedorDisponibleDTO,
@@ -13,6 +14,7 @@ import { apiFetch } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { usePeriodFilter } from '../hooks/usePeriodFilter';
 import { PeriodPickerControls } from '../components/PeriodPickerControls';
+import { ExportButtons } from '../components/ExportButtons';
 import { Modal } from '../components/Modal';
 import { EventoDetailModal } from '../components/EventoDetailModal';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
@@ -113,6 +115,12 @@ export function EventosPage() {
   // El mismo filtro de período del ranking controla la tabla (antes la tabla
   // mostraba ventas de todos los meses). fecha viene como ISO a medianoche
   // UTC; se compara solo la parte de fecha, igual que Agenda.
+  const rankingVendedores = calcularRankingVendedores(
+    eventos.filter((ev) => {
+      const dia = ev.fecha.slice(0, 10);
+      return dia >= rankingStart && dia <= rankingEnd;
+    }),
+  );
   const filteredEventos = eventos.filter((ev) => {
     const dia = ev.fecha.slice(0, 10);
     if (dia < rankingStart || dia > rankingEnd) return false;
@@ -199,6 +207,63 @@ export function EventosPage() {
       </div>
 
       <PeriodPickerControls filter={rankingFilter} />
+
+      <div className="mb-4 rounded-lg border bg-white p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-medium text-neutral-700">Ranking de ventas por vendedor</h2>
+          <ExportButtons
+            filename={`ventas-por-vendedor-${rankingStart}-${rankingEnd}`}
+            title="Ranking de ventas por vendedor"
+            subtitle={`Del ${rankingStart} al ${rankingEnd} · valores antes de impuestos`}
+            columns={[
+              { key: 'vendedor', label: 'Vendedor' },
+              { key: 'ventas', label: 'Ventas' },
+              { key: 'valor', label: 'Valor antes de imp.' },
+              { key: 'porcentaje', label: '% del total' },
+              { key: 'promedio', label: 'Promedio por venta' },
+            ]}
+            rows={rankingVendedores.map((r) => ({
+              vendedor: r.vendedor,
+              ventas: r.ventas,
+              valor: formatCOP(r.valor),
+              porcentaje: `${r.porcentaje.toFixed(1)} %`,
+              promedio: formatCOP(r.promedio),
+            }))}
+          />
+        </div>
+        {loading ? (
+          <p className="py-6 text-center text-sm text-neutral-400">Cargando…</p>
+        ) : rankingVendedores.length === 0 ? (
+          <p className="py-6 text-center text-sm text-neutral-400">Sin ventas en este período.</p>
+        ) : (
+          <div className="overflow-x-auto rounded-md border">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-neutral-50 text-neutral-500">
+                <tr>
+                  <th className="px-3 py-2">#</th>
+                  <th className="px-3 py-2">Vendedor</th>
+                  <th className="px-3 py-2">Ventas</th>
+                  <th className="px-3 py-2">Valor antes de imp.</th>
+                  <th className="px-3 py-2">% del total</th>
+                  <th className="px-3 py-2">Promedio por venta</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rankingVendedores.map((r, index) => (
+                  <tr key={r.vendedor} className="border-t">
+                    <td className="px-3 py-2 text-neutral-400">{index + 1}</td>
+                    <td className="px-3 py-2">{r.vendedor}</td>
+                    <td className="px-3 py-2">{r.ventas}</td>
+                    <td className="px-3 py-2 font-medium">{formatCOP(r.valor)}</td>
+                    <td className="px-3 py-2">{r.porcentaje.toFixed(1)} %</td>
+                    <td className="px-3 py-2">{formatCOP(r.promedio)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       <div className="mb-4 rounded-lg border bg-white p-4">
         <h2 className="mb-3 text-sm font-medium text-neutral-700">

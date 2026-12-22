@@ -1,3 +1,4 @@
+import { calcularRankingVendedores } from '@erp-afuego/shared';
 import {
  describe, expect, it } from 'vitest';
 import { EVENTO_ARCHIVO_MAX_SIZE_BYTES } from '@erp-afuego/shared';
@@ -255,5 +256,22 @@ describe('ficha 03 · consumo incluido en el precio', () => {
     expect(conservaIncluido(venta, 925_925.93, 'ipo')).toBe(true);
     expect(conservaIncluido(venta, 1_200_000, 'ipo')).toBe(false);
     expect(conservaIncluido(venta, 925_925.93, null)).toBe(false);
+  });
+});
+
+describe('ficha 03 · ranking de ventas por vendedor', () => {
+  const venta = (vendedorNombre: string | null, valorAntesImpuestos: number) => ({ vendedorNombre, valorAntesImpuestos });
+
+  it('suma por vendedor, ordena por valor y calcula participación y promedio', () => {
+    const r = calcularRankingVendedores([venta('Ana', 100), venta('Beto', 600), venta('Ana', 200), venta(null, 100)]);
+    expect(r.map((x) => [x.vendedor, x.ventas, x.valor, x.porcentaje, x.promedio])).toEqual([
+      ['Beto', 1, 600, 60, 600],
+      ['Ana', 2, 300, 30, 150],
+      ['Sin vendedor', 1, 100, 10, 100],
+    ]);
+  });
+
+  it('sin ventas no hay filas', () => {
+    expect(calcularRankingVendedores([])).toEqual([]);
   });
 });

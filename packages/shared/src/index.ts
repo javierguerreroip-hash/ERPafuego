@@ -24,3 +24,4 @@ export * from './cotizaciones/cotizacion-cambios.js';
 export * from './auditoria/auditoria.js';
 export * from './notificaciones/notificacion.js';
 export * from './impuestos/impuestos.js';
+export * from './eventos/ranking-vendedores.js';

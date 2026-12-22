@@ -56,6 +56,12 @@ Los registros ya guardados con $0 **no se corrigen solos**: se quita y se vuelve
 - "Quitar consumo incluido" la devuelve a sin impuesto, con el mismo total.
 - Lo pueden usar Administrador, Operación y Ventas.
 
+### Ranking de ventas por vendedor (2026-12-23)
+- En Ventas y Costos por Evento, según el período elegido (por la **fecha del evento**, incluidos los que aún no se realizan).
+- Por vendedor: número de ventas, valor **antes de impuestos**, participación sobre el total y promedio por venta. De mayor a menor valor.
+- Las ventas sin vendedor se agrupan en "Sin vendedor". El buscador de la tabla no cambia el ranking.
+- Se exporta a Excel y PDF.
+
 ## Quién puede hacer qué
 | Rol | Ver (incluye adjuntos) | Crear / editar / consumos / adjuntar | Eliminar venta |
 |---|---|---|---|
@@ -73,6 +79,8 @@ Los registros ya guardados con $0 **no se corrigen solos**: se quita y se vuelve
 - [ ] Eliminar una venta con abonos es rechazado; al eliminar una venta del CRM, su negocio vuelve a "Cotizado".
 
 - [x] Una venta de $1.000.000 facturada con consumo incluido queda en $925.925,93 + $74.074,07 y el total no cambia. _(prueba automática, 2026-12-23)_
+
+- [x] El ranking por vendedor suma, ordena y calcula participación y promedio. _(prueba automática, 2026-12-23)_
 
 ## Pruebas que lo vigilan
 `apps/api/src/modules/eventos/evento.calculations.test.ts` (costo total, utilidad, promedio y `elegirCostoUnitario`).
