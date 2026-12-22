@@ -31,6 +31,7 @@ desde cuándo y qué está vencido.
 
 ## Cambios propuestos (pendientes de aprobación)
 - [Propuesta 007](propuestas/007-cartera-total-por-cobrar.md): "Total por cobrar" sigue el filtro de período y no suma eventos futuros; saldos a favor aparte y aviso al abonar de más.
+- [Propuesta 008](propuestas/008-pagos-solo-en-cartera.md): anticipos, abonos y pagos totales se registran solo en Cartera; la Agenda solo consulta.
 
 ## Criterios de aceptación
 - [x] Una venta de $1.000.000 con anticipo de $300.000 y un abono de $200.000 tiene saldo $500.000 y estado Pendiente. _(prueba automática, 2026-12-17)_

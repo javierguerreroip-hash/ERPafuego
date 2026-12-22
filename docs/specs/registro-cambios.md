@@ -10,6 +10,7 @@ Desde 2026-11-18, cada fila nueva debe enlazar a su ficha.
 
 | Fecha | Cambio | Hash |
 |---|---|---|
+| 2026-12-22 | Propuesta 008 (pagos de clientes solo en Cartera), solo documentación. | pendiente |
 | 2026-12-22 | Propuesta 007 (Cartera: total por cobrar por período y sin eventos futuros), solo documentación. | pendiente |
 | 2026-12-22 | Ficha 06: guía de revisión manual ([revision-manual-06](revision-manual-06.md)) y dos casillas más marcadas que ya cubrían las pruebas (descuento negativo y anticipo pagado). | pendiente |
 | 2026-12-17 | Fichas: 28 casillas de aceptación marcadas como verificadas, cada una con su fuente (prueba automática o verificado por el dueño); leyenda en el índice. Quedan 62 sin verificar. | pendiente |
