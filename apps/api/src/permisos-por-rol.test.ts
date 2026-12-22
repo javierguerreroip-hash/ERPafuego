@@ -185,6 +185,16 @@ describe('ficha 08 · usuario Cocina/Nómina', () => {
   });
 });
 
+describe('ficha 07 · corregir un anticipo antiguo', () => {
+  it('es solo del Administrador', () => {
+    const ruta = rutasDe('cartera').find((r) => r.ruta === '/cxc/:eventoId/anticipo')!;
+    expect(laPeticionPasa(ruta, 'ADMINISTRADOR')).toBe(true);
+    for (const rol of ['OPERACION', 'VENTAS', 'CONSULTA', 'COCINA_NOMINA'] as const) {
+      expect(laPeticionPasa(ruta, rol), rol).toBe(false);
+    }
+  });
+});
+
 describe('ficha 09 · Impuestos', () => {
   it('solo Administrador y Consulta lo ven, y solo el Administrador escribe', () => {
     for (const r of rutasDe('impuestos')) {

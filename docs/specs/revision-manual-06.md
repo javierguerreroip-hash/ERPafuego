@@ -76,11 +76,11 @@ Antes: en **Ventas**, abre la prueba y carga **un consumo** pequeño. Anota el c
 
 ## Parte E · Permisos (necesita un usuario de Operación)
 
-- [ ] **16.** Como Administrador, en la Agenda pon un **anticipo** igual al valor de la venta. Entra con el usuario de **Operación**, modifica la cotización quitando la opción que agregaste y confirma.
+- [ ] **16.** Como Administrador, en **Cartera** registra un pago igual al valor de la venta. Entra con el usuario de **Operación**, modifica la cotización quitando la opción que agregaste y confirma.
   *Debe pasar:* lo rechaza porque el valor queda por debajo de lo ya pagado.
 - [ ] **17.** Con ese mismo usuario de Operación abierto, mira la campana de notificaciones después de que el Administrador guarde un cambio en la Agenda.
   *Debe pasar:* aparece una notificación sin leer (puede tardar 30 segundos).
-- [ ] **18.** Como Administrador, pon el anticipo en 0 y modifica la fecha al **15/01/2020**. Entra como Operación e intenta modificarla de nuevo.
+- [ ] **18.** Como Administrador, modifica la fecha al **15/01/2020**. Entra como Operación e intenta modificarla de nuevo.
   *Debe pasar:* lo rechaza porque el evento ya pasó.
 
 ## Al terminar: limpiar

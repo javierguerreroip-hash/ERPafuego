@@ -197,15 +197,6 @@ export function AgendaEventoFormModal({
               className={inputClass}
             />
           </Field>
-          <Field label="Anticipo recibido (COP)">
-            <input
-              type="number"
-              min={0}
-              value={form.anticipo}
-              onChange={(e) => setForm({ ...form, anticipo: Number(e.target.value) })}
-              className={inputClass}
-            />
-          </Field>
         </div>
         <Field label="Vendedor">
           <select

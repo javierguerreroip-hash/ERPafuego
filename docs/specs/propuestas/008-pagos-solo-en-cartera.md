@@ -1,6 +1,6 @@
 # Propuesta 008 · Anticipos, abonos y pagos totales solo en Cartera
 
-**Fecha:** 2026-12-22 · **Módulos:** Cartera, Agenda, Cotizaciones · **Estado:** PROPUESTA, pendiente de aprobación. Sin código.
+**Fecha:** 2026-12-22 · **Módulos:** Cartera, Agenda, Cotizaciones · **Estado:** CONSTRUIDA EN PARTE 2026-12-23: la Agenda ya no permite anticipos y los antiguos se corrigen en Cartera. **Pendientes:** tipos de pago, anular pagos y traer los anticipos antiguos a la lista de abonos.
 
 ## Petición del dueño
 > Los anticipos, abonos y pagos totales solo se registran en el módulo de Cartera.

@@ -124,7 +124,8 @@ export async function createAgendaEvento(input: AgendaEventoInput, userId: strin
       // (se puede completar o cambiar después).
       direccion: input.direccion.trim() ? input.direccion : evento.cliente.direccion,
       horaServicio: input.horaServicio,
-      anticipo: input.anticipo,
+      // Los anticipos se registran solo en Cartera (ficha 07).
+      anticipo: 0,
       observaciones: input.observaciones,
       // Trazabilidad: el vendedor es el de la venta (que viene del CRM).
       // Solo si la venta no tiene vendedor (eventos antiguos) se acepta el
@@ -159,7 +160,7 @@ export async function updateAgendaEvento(id: string, input: AgendaEventoUpdateIn
       telefonoContacto: input.telefonoContacto,
       direccion: input.direccion,
       horaServicio: input.horaServicio,
-      anticipo: input.anticipo,
+      // El anticipo no se toca desde aquí: lo ya guardado se conserva.
       observaciones: input.observaciones,
       // Ver createAgendaEvento: el vendedor de la venta manda.
       vendedorId: existing.evento.vendedorId ?? input.vendedorId ?? null,

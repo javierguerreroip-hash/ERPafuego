@@ -4,6 +4,7 @@ import { requireAuth, requireRole } from '../../middleware/auth.middleware.js';
 import {
   addAbonoCxCHandler,
   addAbonoCxPHandler,
+  corregirAnticipoHandler,
   listCxCHandler,
   listCxPHandler,
   totalesHandler,
@@ -19,6 +20,8 @@ carteraRouter.get('/cxc', requireRole(...READ_ACCESS_ROLES), listCxCHandler);
 carteraRouter.post('/cxc/:eventoId/abonos', requireRole(...FULL_ACCESS_ROLES), addAbonoCxCHandler);
 carteraRouter.get('/cxp', requireRole(...READ_ACCESS_ROLES), listCxPHandler);
 carteraRouter.post('/cxp/:cuentaId/abonos', requireRole(...FULL_ACCESS_ROLES), addAbonoCxPHandler);
+// Corregir un anticipo registrado antes en la Agenda (ficha 07).
+carteraRouter.put('/cxc/:eventoId/anticipo', requireRole('ADMINISTRADOR'), corregirAnticipoHandler);
 // Editar un abono ya registrado (post-lanzamiento, 2026-09-29) — a
 // diferencia de registrar uno nuevo (Administrador/Operación/Ventas),
 // corregirlo queda exclusivo de Administrador, pedido explícito del

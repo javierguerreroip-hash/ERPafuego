@@ -23,7 +23,7 @@ const CXC_COLUMNS = [
   { key: 'fecha', label: 'Fecha evento' },
   { key: 'cliente', label: 'Cliente' },
   { key: 'valorFacturado', label: 'Valor facturado' },
-  { key: 'anticipo', label: 'Anticipo' },
+  { key: 'pagado', label: 'Pagado' },
   { key: 'saldo', label: 'Saldo pendiente' },
   { key: 'porcentaje', label: '% del saldo' },
   { key: 'vencimiento', label: 'Vencimiento' },
@@ -58,6 +58,11 @@ function textosPorcentaje(r: CuentaPorCobrarDTO): string[] {
   const pct = (n: number) => `${n.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
   if (base === total) return [`${pct(total)} del total`];
   return [`${pct(base)} antes de imp.`, `${pct(total)} del total`];
+}
+
+// Lo pagado = anticipo antiguo de la Agenda + abonos registrados.
+function pagado(r: { anticipo: number; abonos: { valor: number }[] }) {
+  return r.abonos.reduce((suma, a) => suma + a.valor, r.anticipo);
 }
 
 export function CarteraPage() {
@@ -166,6 +171,23 @@ export function CarteraPage() {
     );
   });
 
+  // Solo para anticipos escritos antes en la Agenda (ficha 07).
+  async function corregirAnticipo(eventoId: string, actual: number) {
+    const texto = window.prompt('Valor correcto del anticipo (0 para quitar uno repetido):', String(actual));
+    if (texto === null) return;
+    const valor = Number(texto.trim());
+    if (texto.trim() === '' || !Number.isFinite(valor) || valor < 0) {
+      window.alert('Escribe solo números, sin puntos ni signos.');
+      return;
+    }
+    try {
+      await apiFetch(`/cartera/cxc/${eventoId}/anticipo`, { method: 'PUT', body: { valor }, token });
+      window.location.reload();
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'No se pudo corregir el anticipo');
+    }
+  }
+
   async function handleAbono(input: AbonoInput) {
     if (!abonoFor) return;
     if (abonoFor.editAbono) {
@@ -197,7 +219,7 @@ export function CarteraPage() {
               fecha: formatDateOnly(r.fechaEvento),
               cliente: r.clienteNombre,
               valorFacturado: formatCOP(r.valorTotalFacturado),
-              anticipo: formatCOP(r.anticipo),
+              pagado: formatCOP(pagado(r)),
               saldo: formatCOP(r.saldoPendiente),
               porcentaje: textosPorcentaje(r).join(' / '),
               vencimiento: formatDateOnly(r.fechaVencimiento),
@@ -346,7 +368,7 @@ export function CarteraPage() {
                 <th className="px-4 py-2">Fecha evento</th>
                 <th className="px-4 py-2">Cliente</th>
                 <th className="px-4 py-2">Valor facturado</th>
-                <th className="px-4 py-2">Anticipo</th>
+                <th className="px-4 py-2">Pagado</th>
                 <th className="px-4 py-2">Saldo pendiente</th>
                 <th className="px-4 py-2">Vencimiento</th>
                 <th className="px-4 py-2">Estado</th>
@@ -370,7 +392,25 @@ export function CarteraPage() {
                       <td className="px-4 py-2">{formatDateOnly(r.fechaEvento)}</td>
                       <td className="px-4 py-2">{r.clienteNombre}</td>
                       <td className="px-4 py-2">{formatCOP(r.valorTotalFacturado)}</td>
-                      <td className="px-4 py-2">{formatCOP(r.anticipo)}</td>
+                      <td className="px-4 py-2">
+                        {formatCOP(pagado(r))}
+                        {r.anticipo > 0 && (
+                          <span className="block whitespace-nowrap text-xs text-neutral-400">
+                            anticipo de Agenda: {formatCOP(r.anticipo)}
+                            {user?.role === 'ADMINISTRADOR' && (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  corregirAnticipo(r.eventoId, r.anticipo);
+                                }}
+                                className="ml-1 text-orange-600 hover:underline"
+                              >
+                                Corregir
+                              </button>
+                            )}
+                          </span>
+                        )}
+                      </td>
                       <td className="px-4 py-2">
                         {formatCOP(r.saldoPendiente)}
                         {textosPorcentaje(r).map((texto) => (
@@ -394,7 +434,7 @@ export function CarteraPage() {
                             }}
                             className="text-orange-600 hover:underline"
                           >
-                            Abonar
+                            Anticipo / abono
                           </button>
                         )}
                       </td>
