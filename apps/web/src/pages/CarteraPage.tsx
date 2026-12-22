@@ -25,6 +25,7 @@ const CXC_COLUMNS = [
   { key: 'valorFacturado', label: 'Valor facturado' },
   { key: 'anticipo', label: 'Anticipo' },
   { key: 'saldo', label: 'Saldo pendiente' },
+  { key: 'porcentaje', label: '% del saldo' },
   { key: 'vencimiento', label: 'Vencimiento' },
   { key: 'estado', label: 'Estado' },
 ];
@@ -48,6 +49,15 @@ const ESTADO_COLORS: Record<string, string> = {
 // Mes actual (AAAA-MM) en hora de Colombia.
 function mesDeHoy(): string {
   return new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 7);
+}
+
+// % del saldo (para revisar retenciones). Sin impuesto las dos bases coinciden.
+function textosPorcentaje(r: CuentaPorCobrarDTO): string[] {
+  const { porcentajeSaldoBase: base, porcentajeSaldoTotal: total } = r;
+  if (base === null || total === null) return [];
+  const pct = (n: number) => `${n.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
+  if (base === total) return [`${pct(total)} del total`];
+  return [`${pct(base)} antes de imp.`, `${pct(total)} del total`];
 }
 
 export function CarteraPage() {
@@ -189,6 +199,7 @@ export function CarteraPage() {
               valorFacturado: formatCOP(r.valorTotalFacturado),
               anticipo: formatCOP(r.anticipo),
               saldo: formatCOP(r.saldoPendiente),
+              porcentaje: textosPorcentaje(r).join(' / '),
               vencimiento: formatDateOnly(r.fechaVencimiento),
               estado: ESTADO_CARTERA_LABELS[r.estado],
             }))}
@@ -360,7 +371,14 @@ export function CarteraPage() {
                       <td className="px-4 py-2">{r.clienteNombre}</td>
                       <td className="px-4 py-2">{formatCOP(r.valorTotalFacturado)}</td>
                       <td className="px-4 py-2">{formatCOP(r.anticipo)}</td>
-                      <td className="px-4 py-2">{formatCOP(r.saldoPendiente)}</td>
+                      <td className="px-4 py-2">
+                        {formatCOP(r.saldoPendiente)}
+                        {textosPorcentaje(r).map((texto) => (
+                          <span key={texto} className="block whitespace-nowrap text-xs text-neutral-400">
+                            {texto}
+                          </span>
+                        ))}
+                      </td>
                       <td className="px-4 py-2">{formatDateOnly(r.fechaVencimiento)}</td>
                       <td className="px-4 py-2">
                         <span className={`rounded-full px-2 py-0.5 text-xs ${ESTADO_COLORS[r.estado]}`}>

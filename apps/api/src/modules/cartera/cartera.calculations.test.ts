@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   calcularEstadoCartera,
+  calcularPorcentajesSaldo,
   calcularSaldoPendiente,
   calcularTotalesPorCobrar,
   generaCuentaPorPagar,
@@ -128,5 +129,21 @@ describe('calcularTotalesPorCobrar', () => {
     expect(r.totalPorCobrar).toBe(100_000);
     expect(r.totalPorCobrarVencido).toBe(0);
     expect(calcularEstadoCartera(100_000, new Date('2026-12-22T00:00:00Z'), nueveDeLaNoche)).toBe('PENDIENTE');
+  });
+});
+
+// ── % del saldo para revisar retenciones (ficha 07, 2026-12-22) ───────────
+describe('calcularPorcentajesSaldo', () => {
+  it('con impuesto da los dos porcentajes, con dos decimales', () => {
+    expect(calcularPorcentajesSaldo(35_000, 1_000_000, 1_080_000)).toEqual({
+      porcentajeSaldoBase: 3.5,
+      porcentajeSaldoTotal: 3.24,
+    });
+  });
+
+  it('sin saldo o con pago de más no hay porcentaje', () => {
+    const vacio = { porcentajeSaldoBase: null, porcentajeSaldoTotal: null };
+    expect(calcularPorcentajesSaldo(0, 1_000_000, 1_080_000)).toEqual(vacio);
+    expect(calcularPorcentajesSaldo(-133_334, 1_666_666, 1_666_666)).toEqual(vacio);
   });
 });

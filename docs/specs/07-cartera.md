@@ -35,7 +35,7 @@ desde cuándo y qué está vencido.
 (Esto es lo que hace el código hoy. La documentación vieja decía "solo Administrador"; ver [diferencias por confirmar](diferencias-por-confirmar.md#quién-ve-qué).)
 
 ## Cambios propuestos (pendientes de aprobación)
-- **% del saldo pendiente (2026-12-22, para que contabilidad revise retenciones):** en Cuentas por Cobrar, cada saldo mayor que 0 muestra debajo su porcentaje **sobre el valor antes de impuestos** (la base de la retención en la fuente y del ICA) y **sobre el total facturado**, con dos decimales. También sale en Excel y PDF. No cambia ningún saldo ni decide si es retención.
+- **APROBADA y construida el 2026-12-22.** **% del saldo pendiente ( para que contabilidad revise retenciones):** en Cuentas por Cobrar, cada saldo mayor que 0 muestra debajo su porcentaje **sobre el valor antes de impuestos** (la base de la retención en la fuente y del ICA) y **sobre el total facturado**, con dos decimales. También sale en Excel y PDF. No cambia ningún saldo ni decide si es retención.
 - [Propuesta 007](propuestas/007-cartera-total-por-cobrar.md): "Total por cobrar" sigue el filtro de período y no suma eventos futuros; saldos a favor aparte y aviso al abonar de más.
 - [Propuesta 008](propuestas/008-pagos-solo-en-cartera.md): anticipos, abonos y pagos totales se registran solo en Cartera; la Agenda solo consulta.
 

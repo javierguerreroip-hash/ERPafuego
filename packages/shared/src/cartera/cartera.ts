@@ -41,6 +41,9 @@ export interface CuentaPorCobrarDTO {
   valorTotalFacturado: number;
   anticipo: number;
   saldoPendiente: number;
+  // % del saldo sobre el valor antes de impuestos y sobre el total; null sin saldo.
+  porcentajeSaldoBase: number | null;
+  porcentajeSaldoTotal: number | null;
   fechaVencimiento: string;
   estado: EstadoCartera;
   abonos: AbonoDTO[];

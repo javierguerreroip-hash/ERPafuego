@@ -66,3 +66,13 @@ export function calcularTotalesPorCobrar(
     totalPorCobrarFuturo: sumar(conSaldo.filter((f) => f.dia > diaHoy)),
   };
 }
+
+// % que representa el saldo pendiente (ficha 07, 2026-12-22), para que
+// contabilidad revise si corresponde a retenciones. "Base" es el valor antes de
+// impuestos (sobre ella se calculan retención en la fuente e ICA). Sin saldo
+// por cobrar no hay porcentaje.
+export function calcularPorcentajesSaldo(saldo: number, valorBase: number, valorTotal: number) {
+  const porcentaje = (sobre: number) =>
+    saldo > 0 && sobre > 0 ? Math.round((saldo / sobre) * 10_000) / 100 : null;
+  return { porcentajeSaldoBase: porcentaje(valorBase), porcentajeSaldoTotal: porcentaje(valorTotal) };
+}
