@@ -91,3 +91,21 @@ export async function deleteHandler(req: Request, res: Response, next: NextFunct
     next(error);
   }
 }
+
+export async function incluirConsumoHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    await eventoService.incluirConsumo(req.params.id);
+    res.status(204).send();
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function quitarConsumoHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    await eventoService.quitarConsumoIncluido(req.params.id);
+    res.status(204).send();
+  } catch (error) {
+    next(error);
+  }
+}

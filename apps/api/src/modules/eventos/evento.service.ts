@@ -5,6 +5,8 @@ import { costoUnitarioDeArticulo } from '../../lib/costo-unitario.js';
 import { HttpError } from '../../middleware/error.middleware.js';
 import { nombreOpcionesEvento, opcionesOrdenadas } from './evento-opciones.js';
 import {
+  conservaIncluido,
+  valoresConImpuestoIncluido,
   armarRankingOpciones,
   calcularCostoPorcentaje,
   calcularCostoTotal,
@@ -57,6 +59,7 @@ function serializeSummary(evento: EventoWithSummary) {
     valorDespuesImpuestos: Number(evento.valorDespuesImpuestos),
     taxRateId: evento.taxRateId,
     taxRateNombre: evento.taxRate?.name ?? null,
+    consumoIncluido: evento.consumoIncluido,
     vendedorId: evento.vendedorId,
     vendedorNombre: evento.vendedor?.name ?? null,
     tieneNegocio: evento.negocio !== null,
@@ -174,6 +177,7 @@ export async function createEvento(input: EventoInput, registeredById: string) {
 
 export async function updateEvento(id: string, input: EventoInput) {
   await findEventoOrThrow(id);
+  const anterior = await prisma.evento.findUniqueOrThrow({ where: { id } });
   // Los datos comerciales de una venta que viene de un negocio se editan solo
   // desde el CRM ("Editar cambios del cliente"), que actualiza negocio, venta
   // y agenda a la vez. Solo las ventas históricas sin negocio siguen
@@ -215,7 +219,9 @@ export async function updateEvento(id: string, input: EventoInput) {
           numeroPersonas: input.numeroPersonas,
           valorAntesImpuestos: input.valorAntesImpuestos,
           taxRateId,
-          valorDespuesImpuestos,
+          ...(conservaIncluido(anterior, input.valorAntesImpuestos, taxRateId)
+            ? { valorDespuesImpuestos: anterior.valorDespuesImpuestos }
+            : { valorDespuesImpuestos, consumoIncluido: false }),
           vendedorId: vendedor.id,
         },
         include: includeSummary,
@@ -232,6 +238,59 @@ export async function updateEvento(id: string, input: EventoInput) {
   });
 
   return serializeSummary(evento);
+}
+
+// Facturar una venta sin impuesto con el consumo incluido en su precio
+// (ficha 03): el total no cambia, se separan la base y el impuesto.
+export async function incluirConsumo(id: string) {
+  const venta = await prisma.evento.findUnique({ where: { id } });
+  if (!venta) {
+    throw new HttpError(404, 'Evento no encontrado');
+  }
+  if (venta.taxRateId) {
+    throw new HttpError(409, 'Esta venta ya tiene un impuesto relacionado.');
+  }
+  const consumo = await prisma.taxRate.findFirst({
+    where: { active: true, name: { contains: 'consumo', mode: 'insensitive' } },
+  });
+  if (!consumo) {
+    throw new HttpError(409, 'Falta el "Impuesto al Consumo" activo en Parámetros Fiscales.');
+  }
+  const valores = valoresConImpuestoIncluido(Number(venta.valorDespuesImpuestos), Number(consumo.rate));
+  await cambiarImpuestoDeVenta(id, { ...valores, taxRateId: consumo.id, consumoIncluido: true });
+}
+
+export async function quitarConsumoIncluido(id: string) {
+  const venta = await prisma.evento.findUnique({ where: { id } });
+  if (!venta?.consumoIncluido) {
+    throw new HttpError(409, 'Esta venta no tiene el consumo incluido.');
+  }
+  const total = Number(venta.valorDespuesImpuestos);
+  await cambiarImpuestoDeVenta(id, {
+    valorAntesImpuestos: total,
+    valorDespuesImpuestos: total,
+    taxRateId: null,
+    consumoIncluido: false,
+  });
+}
+
+// La venta y su negocio del CRM deben mostrar el mismo valor antes de impuestos.
+async function cambiarImpuestoDeVenta(
+  id: string,
+  data: {
+    valorAntesImpuestos: number;
+    valorDespuesImpuestos: number;
+    taxRateId: string | null;
+    consumoIncluido: boolean;
+  },
+) {
+  await prisma.$transaction(async (tx) => {
+    await tx.evento.update({ where: { id }, data });
+    await tx.negocio.updateMany({
+      where: { eventoId: id },
+      data: { valorAntesImpuestos: data.valorAntesImpuestos },
+    });
+  });
 }
 
 export async function addConsumo(eventoId: string, input: EventoConsumoInput) {

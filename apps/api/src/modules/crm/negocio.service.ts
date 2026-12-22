@@ -1,3 +1,4 @@
+import { conservaIncluido } from '../eventos/evento.calculations.js';
 import type { Cotizacion, Prisma } from '@prisma/client';
 import {
   ETAPAS_NEGOCIO,
@@ -479,7 +480,9 @@ export async function updateNegocioGanado(id: string, input: NegocioGanadoUpdate
         fecha: fechaEvento,
         numeroPersonas: input.numeroPersonas,
         valorAntesImpuestos: input.valorAntesImpuestos,
-        valorDespuesImpuestos,
+        ...(conservaIncluido(evento, input.valorAntesImpuestos, taxRateIdNuevo)
+          ? { valorDespuesImpuestos: evento.valorDespuesImpuestos }
+          : { valorDespuesImpuestos, consumoIncluido: false }),
         taxRateId: taxRateIdNuevo,
         ...(vendedorNuevo ? { vendedorId: vendedorNuevo.id } : {}),
         // La primera opción es la principal (Evento.opcionMenuId).

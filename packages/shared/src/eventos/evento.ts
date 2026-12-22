@@ -56,6 +56,8 @@ export interface EventoDTO {
   valorDespuesImpuestos: number;
   taxRateId: string | null;
   taxRateNombre: string | null;
+  // Consumo separado desde adentro del precio (ficha 03).
+  consumoIncluido: boolean;
   // Null solo en eventos creados antes de exigir vendedorId
   // (2026-09-22) que aún no se han editado.
   vendedorId: string | null;

@@ -1,3 +1,4 @@
+import { valoresConImpuestoIncluido } from '../eventos/evento.calculations.js';
 import type { Cliente, Cotizacion, Prisma, TaxRate, User } from '@prisma/client';
 import type {
   CotizacionAlternativaInput,
@@ -548,6 +549,20 @@ export async function modificarCotizacionVendida(
 
   const numeroNuevo = existing.version + 1;
   const eventoId = evento.id;
+  // Venta facturada con consumo incluido (ficha 03): si la nueva versión no
+  // trae impuesto, el total es el de la cotización y el consumo se separa de ahí.
+  const incluido =
+    evento.consumoIncluido && !impuesto && evento.taxRateId
+      ? await prisma.taxRate.findUnique({ where: { id: evento.taxRateId } })
+      : null;
+  const valoresVenta = incluido
+    ? { ...valoresConImpuestoIncluido(subtotalNuevo, Number(incluido.rate)), taxRateId: incluido.id, consumoIncluido: true }
+    : {
+        valorAntesImpuestos: subtotalNuevo,
+        valorDespuesImpuestos: valorDespuesNuevo,
+        taxRateId: input.taxRateId ?? null,
+        consumoIncluido: false,
+      };
   const actualizada = await prisma.$transaction(async (tx) => {
     // La cotización ya estaba vendida antes de existir las versiones: la v1 se
     // reconstruye con lo que había justo antes del primer cambio.
@@ -596,7 +611,7 @@ export async function modificarCotizacionVendida(
       data: {
         nombreEvento: input.asunto,
         fechaEvento: new Date(input.fecha),
-        valorAntesImpuestos: subtotalNuevo,
+        valorAntesImpuestos: valoresVenta.valorAntesImpuestos,
       },
     });
 
@@ -605,9 +620,7 @@ export async function modificarCotizacionVendida(
       data: {
         fecha: new Date(input.fecha),
         numeroPersonas: datosVenta.numeroPersonas,
-        valorAntesImpuestos: subtotalNuevo,
-        valorDespuesImpuestos: valorDespuesNuevo,
-        taxRateId: input.taxRateId ?? null,
+        ...valoresVenta,
         // La primera opción es la principal (Evento.opcionMenuId).
         opcionMenuId: datosVenta.opciones[0].opcionMenuId,
         opciones: { deleteMany: {}, create: datosVenta.opciones },

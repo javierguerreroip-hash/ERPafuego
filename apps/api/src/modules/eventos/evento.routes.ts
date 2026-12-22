@@ -7,6 +7,8 @@ import {
   deleteHandler,
   getHandler,
   getRankingOpcionesHandler,
+  incluirConsumoHandler,
+  quitarConsumoHandler,
   listHandler,
   removeConsumoHandler,
   updateConsumoHandler,
@@ -30,6 +32,9 @@ eventoRouter.post('/', requireRole(...FULL_ACCESS_ROLES), createHandler);
 eventoRouter.get('/ranking-opciones', requireRole(...READ_ACCESS_ROLES), getRankingOpcionesHandler);
 eventoRouter.get('/:id', requireRole(...READ_ACCESS_ROLES), getHandler);
 eventoRouter.put('/:id', requireRole(...FULL_ACCESS_ROLES), updateHandler);
+// Facturar con el consumo incluido en el precio (ficha 03).
+eventoRouter.post('/:id/consumo-incluido', requireRole(...FULL_ACCESS_ROLES), incluirConsumoHandler);
+eventoRouter.delete('/:id/consumo-incluido', requireRole(...FULL_ACCESS_ROLES), quitarConsumoHandler);
 eventoRouter.post('/:id/consumos', requireRole(...FULL_ACCESS_ROLES), addConsumoHandler);
 eventoRouter.put(
   '/:id/consumos/:consumoId',

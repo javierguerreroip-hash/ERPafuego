@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import {
+ describe, expect, it } from 'vitest';
 import { EVENTO_ARCHIVO_MAX_SIZE_BYTES } from '@erp-afuego/shared';
 import {
+  conservaIncluido,
+  valoresConImpuestoIncluido,
   armarRankingOpciones,
   calcularCostoPorcentaje,
   calcularCostoTotal,
@@ -235,5 +238,22 @@ describe('ficha 03 · ranking de opciones de menú', () => {
 describe('ficha 03 · límite de adjuntos', () => {
   it('el límite de un adjunto de venta es de 3 MB', () => {
     expect(EVENTO_ARCHIVO_MAX_SIZE_BYTES).toBe(3 * 1024 * 1024);
+  });
+});
+
+describe('ficha 03 · consumo incluido en el precio', () => {
+  const venta = { consumoIncluido: true, valorAntesImpuestos: 925_925.93, taxRateId: 'ipo' };
+
+  it('separa la base desde adentro y no cambia el total', () => {
+    expect(valoresConImpuestoIncluido(1_000_000, 0.08)).toEqual({
+      valorAntesImpuestos: 925_925.93,
+      valorDespuesImpuestos: 1_000_000,
+    });
+  });
+
+  it('se conserva al guardar sin cambiar valor ni impuesto', () => {
+    expect(conservaIncluido(venta, 925_925.93, 'ipo')).toBe(true);
+    expect(conservaIncluido(venta, 1_200_000, 'ipo')).toBe(false);
+    expect(conservaIncluido(venta, 925_925.93, null)).toBe(false);
   });
 });

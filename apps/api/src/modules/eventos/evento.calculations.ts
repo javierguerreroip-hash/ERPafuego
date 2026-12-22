@@ -144,3 +144,26 @@ export function armarRankingOpciones(eventos: EventoParaRanking[]) {
   const totalPersonasAtendidas = eventos.reduce((sum, e) => sum + e.numeroPersonas, 0);
   return { totalPersonasAtendidas, ranking };
 }
+
+// ── Impuesto incluido en el precio (ficha 03, 2026-12-23) ─────────────────
+// El total que paga el cliente no cambia: la base se saca desde adentro.
+export function valoresConImpuestoIncluido(total: number, tasa: number) {
+  return {
+    valorAntesImpuestos: Math.round((total / (1 + tasa)) * 100) / 100,
+    valorDespuesImpuestos: total,
+  };
+}
+
+// Al guardar una venta que ya tenía el consumo incluido sin tocar su valor ni
+// su impuesto, se conservan el total exacto y la marca.
+export function conservaIncluido(
+  venta: { consumoIncluido: boolean; valorAntesImpuestos: unknown; taxRateId: string | null },
+  valorAntesImpuestos: number,
+  taxRateId: string | null | undefined,
+): boolean {
+  return (
+    venta.consumoIncluido &&
+    (taxRateId ?? null) === venta.taxRateId &&
+    Math.abs(Number(venta.valorAntesImpuestos) - valorAntesImpuestos) < 0.01
+  );
+}

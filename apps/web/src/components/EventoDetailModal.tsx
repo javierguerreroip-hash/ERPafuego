@@ -94,6 +94,21 @@ export function EventoDetailModal({
     }
   }
 
+  // Ficha 03: separar el consumo desde adentro del precio (o deshacerlo).
+  async function cambiarConsumoIncluido(incluir: boolean, total: number) {
+    const mensaje = incluir
+      ? `El total sigue en ${formatCOP(total)} y el impuesto al consumo se separa desde adentro del precio. ¿Continuar?`
+      : `La venta vuelve a quedar sin impuesto, con el mismo total de ${formatCOP(total)}. ¿Continuar?`;
+    if (!window.confirm(mensaje)) return;
+    try {
+      await apiFetch(`/eventos/${eventoId}/consumo-incluido`, { method: incluir ? 'POST' : 'DELETE', token });
+      await load();
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo cambiar el impuesto');
+    }
+  }
+
   async function handleRemoveConsumo(consumoId: string) {
     try {
       await apiFetch(`/eventos/${eventoId}/consumos/${consumoId}`, { method: 'DELETE', token });
@@ -168,6 +183,30 @@ export function EventoDetailModal({
               </p>
             </div>
           </div>
+
+          {!readOnly && !evento.taxRateId && (
+            <button
+              type="button"
+              onClick={() => cambiarConsumoIncluido(true, evento.valorDespuesImpuestos)}
+              className="rounded-md border border-orange-300 px-3 py-1.5 text-sm text-orange-700 hover:bg-orange-50"
+            >
+              Facturar con consumo incluido
+            </button>
+          )}
+          {evento.consumoIncluido && (
+            <p className="text-xs text-neutral-500">
+              El impuesto al consumo va incluido en el precio.
+              {!readOnly && (
+                <button
+                  type="button"
+                  onClick={() => cambiarConsumoIncluido(false, evento.valorDespuesImpuestos)}
+                  className="ml-2 text-orange-700 hover:underline"
+                >
+                  Quitar consumo incluido
+                </button>
+              )}
+            </p>
+          )}
 
           <div>
             <p className="mb-2 text-sm font-medium text-neutral-700">

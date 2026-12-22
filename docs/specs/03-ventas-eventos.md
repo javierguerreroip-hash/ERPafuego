@@ -49,6 +49,13 @@ Los registros ya guardados con $0 **no se corrigen solos**: se quita y se vuelve
 ### Vendedor y trazabilidad
 - El vendedor viaja: Cotización → Negocio (CRM) → Venta → Agenda. **La venta manda:** si tiene vendedor, en la Agenda es solo lectura (el servidor lo impone) y, si se cambia en Ventas, la Agenda lo sigue. Detalle en [06](06-crm-cotizaciones-agenda.md).
 
+### Facturar con consumo incluido (2026-12-23)
+- En una venta **sin impuesto**, el botón "Facturar con consumo incluido" separa el impuesto al consumo **desde adentro del precio**: el total no cambia; base = total ÷ 1,08 (la tarifa sale de Parámetros Fiscales).
+- El total a pagar y la cartera no cambian. El ingreso del Estado de Resultados y del Dashboard baja a la base, porque el consumo no es ingreso.
+- Si la cotización vendida se modifica sin elegir impuesto, o se edita la venta sin cambiar valor ni impuesto, el consumo sigue incluido.
+- "Quitar consumo incluido" la devuelve a sin impuesto, con el mismo total.
+- Lo pueden usar Administrador, Operación y Ventas.
+
 ## Quién puede hacer qué
 | Rol | Ver (incluye adjuntos) | Crear / editar / consumos / adjuntar | Eliminar venta |
 |---|---|---|---|
@@ -64,6 +71,8 @@ Los registros ya guardados con $0 **no se corrigen solos**: se quita y se vuelve
 - [ ] Un adjunto de más de 3 MB es rechazado.
 - [ ] Al editar una venta con vendedor, el cambio aparece en su registro de Agenda.
 - [ ] Eliminar una venta con abonos es rechazado; al eliminar una venta del CRM, su negocio vuelve a "Cotizado".
+
+- [x] Una venta de $1.000.000 facturada con consumo incluido queda en $925.925,93 + $74.074,07 y el total no cambia. _(prueba automática, 2026-12-23)_
 
 ## Pruebas que lo vigilan
 `apps/api/src/modules/eventos/evento.calculations.test.ts` (costo total, utilidad, promedio y `elegirCostoUnitario`).

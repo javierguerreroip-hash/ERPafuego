@@ -304,6 +304,8 @@ model Evento {
   taxRateId             String?
   taxRate               TaxRate?        @relation(fields: [taxRateId], references: [id])
   valorDespuesImpuestos Decimal         @db.Decimal(14, 2)
+  // true si el consumo se separó desde adentro del precio (ficha 03).
+  consumoIncluido       Boolean         @default(false)
   // Vendedor de la venta (trazabilidad, post-lanzamiento 2026-09-22) —
   // nullable para no romper eventos ya existentes; al ganar un negocio
   // desde el CRM se autocompleta con el vendedor del negocio.
