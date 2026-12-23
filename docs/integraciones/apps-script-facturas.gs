@@ -2,9 +2,7 @@
 // Apps Script de A Fuego: descarga las facturas del correo a Drive y, desde la
 // propuesta 005 (etapa 4), también las envía a la BANDEJA DE FACTURAS del ERP.
 //
-// Lo que ya existía NO cambia: las constantes y descargarFacturas() son las
-// mismas, salvo la última línea de descargarFacturas() (llama al envío al ERP).
-// Todo lo nuevo está abajo, bajo "ENVÍO AL ERP".
+// El envío al ERP está abajo, bajo "ENVÍO AL ERP".
 //
 // La URL del ERP y la clave secreta NO van escritas aquí: se guardan en
 // Propiedades del script (Configuración del proyecto → Propiedades del script):
@@ -15,7 +13,10 @@
 const FOLDER_ID = '1jh-hkO_QGQ2Kju1QV8koiIvMAcnBWdZN';
 const ETIQUETA = 'Facturas-Descargadas-2';
 
-const QUERY = 'has:attachment after:2026/08/31 -label:' + ETIQUETA + ' (' +
+// Toma los correos sin marcar y, además, repasa los de los últimos 4 días aunque
+// ya estén marcados: así, si uno quedó marcado sin guardarse, se recupera solo.
+// No se duplica: no se vuelve a crear un archivo que ya está en la carpeta.
+const QUERY = 'has:attachment after:2026/08/31 {-label:' + ETIQUETA + ' newer_than:4d} (' +
   'subject:(factura OR "factura electronica" OR "factura electrónica" OR felectronica OR ' +
   '"documento electronico" OR "documento electrónico" OR "cuenta de cobro" OR "cuentas de cobro" OR ' +
   '"cuenta por pagar" OR "cuentas por pagar" OR FE OR ";01;") ' +
@@ -25,22 +26,30 @@ const QUERY = 'has:attachment after:2026/08/31 -label:' + ETIQUETA + ' (' +
 function descargarFacturas() {
   const carpeta = DriveApp.getFolderById(FOLDER_ID);
   const etiqueta = GmailApp.getUserLabelByName(ETIQUETA) || GmailApp.createLabel(ETIQUETA);
-  const hilos = GmailApp.search(QUERY, 0, 50);
+  const hilos = GmailApp.search(QUERY, 0, 100);
 
   hilos.forEach(hilo => {
+    let adjuntos = 0;
     hilo.getMessages().forEach(msg => {
       const fecha = Utilities.formatDate(msg.getDate(), 'America/Bogota', 'yyyy-MM-dd');
       msg.getAttachments({ includeInlineImages: false }).forEach(adj => {
+        adjuntos++;
         const nombre = fecha + ' - ' + adj.getName();
         if (!carpeta.getFilesByName(nombre).hasNext()) {
           carpeta.createFile(adj.copyBlob()).setName(nombre);
+          console.log('Guardado: ' + nombre);
         }
       });
     });
-    hilo.addLabel(etiqueta); // marca el correo para no procesarlo de nuevo
+    // Solo se marca si de verdad había archivos para guardar.
+    if (adjuntos > 0) {
+      hilo.addLabel(etiqueta);
+    } else {
+      console.log('Sin adjuntos legibles: ' + hilo.getFirstMessageSubject());
+    }
   });
 
-  // NUEVO: después de guardar en Drive, manda las facturas al ERP.
+  // Después de guardar en Drive, manda las facturas al ERP.
   try {
     enviarFacturasAlERP();
   } catch (e) {
