@@ -10,6 +10,7 @@ Desde 2026-11-18, cada fila nueva debe enlazar a su ficha.
 
 | Fecha | Cambio | Hash |
 |---|---|---|
+| 2026-12-23 | Script de facturas: Google no lista los adjuntos de los correos de Wahio (FVE2253); ahora se sacan del correo original. Probado con un correo simulado; falta probarlo en Google. | pendiente |
 | 2026-12-23 | Script de facturas: repasa los últimos 4 días aunque estén marcados y solo marca si había adjuntos (caso FVE2253). Falta pegarlo en Google. | pendiente |
 | 2026-12-23 | Ventas: ranking de ventas por vendedor, con exportación. | pendiente |
 | 2026-12-23 | Anticipos solo en Cartera: la Agenda ya no los recibe; Cartera muestra "Pagado" y el Administrador puede corregir los anticipos antiguos. | pendiente |

@@ -32,7 +32,7 @@ function descargarFacturas() {
     let adjuntos = 0;
     hilo.getMessages().forEach(msg => {
       const fecha = Utilities.formatDate(msg.getDate(), 'America/Bogota', 'yyyy-MM-dd');
-      msg.getAttachments({ includeInlineImages: false }).forEach(adj => {
+      adjuntosDe(msg).forEach(adj => {
         adjuntos++;
         const nombre = fecha + ' - ' + adj.getName();
         if (!carpeta.getFilesByName(nombre).hasNext()) {
@@ -45,7 +45,10 @@ function descargarFacturas() {
     if (adjuntos > 0) {
       hilo.addLabel(etiqueta);
     } else {
-      console.log('Sin adjuntos legibles: ' + hilo.getFirstMessageSubject());
+      // Se deja sin marcar. El detalle de las partes del correo sirve para revisar por qué.
+      const partes = hilo.getMessages()[0].getRawContent()
+        .match(/^Content-(Type|Disposition|Transfer-Encoding):.*$/gim) || [];
+      console.log('Sin adjuntos legibles: ' + hilo.getFirstMessageSubject() + '\n' + partes.join('\n'));
     }
   });
 
@@ -55,6 +58,32 @@ function descargarFacturas() {
   } catch (e) {
     console.log('No se pudo enviar al ERP: ' + e);
   }
+}
+
+// Archivos adjuntos de un correo. Algunos remitentes (p. ej. Wahio) los mandan de
+// una forma que Google no los lista: en ese caso se sacan del correo original.
+function adjuntosDe(msg) {
+  const listados = msg.getAttachments({ includeInlineImages: false });
+  if (listados.some(a => /\.(zip|pdf|xml)$/i.test(a.getName()))) return listados;
+  return listados.concat(adjuntosDelOriginal(msg.getRawContent()));
+}
+
+function adjuntosDelOriginal(original) {
+  const tipos = { zip: 'application/zip', pdf: 'application/pdf', xml: 'application/xml' };
+  const archivos = [];
+  // Cada parte del correo empieza con una línea "--...": cabecera, línea vacía y contenido.
+  original.split(/\r?\n--/).forEach(parte => {
+    const corte = parte.search(/\r?\n\r?\n/);
+    if (corte < 0) return;
+    const cabecera = parte.slice(0, corte).replace(/\r?\n[ \t]+/g, ' ');
+    if (!/content-transfer-encoding:\s*base64/i.test(cabecera)) return;
+    const nombre = cabecera.match(/name\*?=\s*(?:utf-8'')?"?([^";\r\n]+?\.(zip|pdf|xml))(?=["';\s]|$)/i);
+    if (!nombre) return;
+    const contenido = parte.slice(corte).replace(/[^A-Za-z0-9+\/=]/g, '');
+    archivos.push(Utilities.newBlob(
+      Utilities.base64Decode(contenido), tipos[nombre[2].toLowerCase()], nombre[1]));
+  });
+  return archivos;
 }
 
 // ───────────────────────────── ENVÍO AL ERP ──────────────────────────────────
