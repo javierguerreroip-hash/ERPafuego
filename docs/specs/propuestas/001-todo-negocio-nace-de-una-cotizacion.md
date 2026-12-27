@@ -1,7 +1,7 @@
 # Propuesta 001 · Todo negocio nace de una cotización
 
 **Fecha:** 2026-11-23 (versión 2, con la decisión del dueño) · **Módulos:** Cotizaciones, CRM, Ventas, Agenda, Dashboard
-**Estado:** APROBADA el 2026-11-23 (todas las preguntas respondidas). **Entrega 1: publicada y en uso. Entrega 2: construida, pendiente de verificar.** Entregas 3 y 4: pendientes.
+**Estado:** APROBADA el 2026-11-23 (todas las preguntas respondidas). **Entrega 1: publicada y en uso. Entrega 2: construida, pendiente de verificar.** Entregas 3 y 4: pendientes. **Entrega 4 cerrada 2026-12-27:** el dueño decidió **no** crear negocios para 3 ventas antiguas sin negocio (Cocinacol SAS $2.996.667 y Grupo Entretanto SAS $386.667 en 2026-09; Cocinacol SAS $1.500.000 en 2026-10). Es normal que esos dos meses no cuadren entre CRM y Ventas ($3.383.334 y $1.500.000); noviembre y diciembre cuadran.
 *(Reemplaza la versión 1 con tres opciones; la decisión del dueño fue construir esta arquitectura.)*
 
 ## Decisión del dueño (2026-11-23)
