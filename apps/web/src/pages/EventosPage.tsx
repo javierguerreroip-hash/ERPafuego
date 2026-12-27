@@ -13,6 +13,7 @@ import {
 import { apiFetch } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { usePeriodFilter } from '../hooks/usePeriodFilter';
+import { EtiquetaVersion } from '../components/EtiquetaVersion';
 import { PeriodPickerControls } from '../components/PeriodPickerControls';
 import { ExportButtons } from '../components/ExportButtons';
 import { Modal } from '../components/Modal';
@@ -368,7 +369,10 @@ export function EventosPage() {
                   <td className="px-4 py-2">{evento.opcionMenuNombre}</td>
                   <td className="px-4 py-2">{evento.numeroPersonas}</td>
                   <td className="px-4 py-2">{evento.vendedorNombre ?? '—'}</td>
-                  <td className="px-4 py-2">{formatCOP(evento.valorAntesImpuestos)}</td>
+                  <td className="px-4 py-2">
+                    {formatCOP(evento.valorAntesImpuestos)}
+                    <EtiquetaVersion cotizacion={evento.cotizacion} />
+                  </td>
                   <td className="px-4 py-2">{formatCOP(evento.valorDespuesImpuestos)}</td>
                   <td className="px-4 py-2">
                     {formatCOP(evento.costoTotal)}{' '}
@@ -388,8 +392,8 @@ export function EventosPage() {
                     {!readOnly && (
                       <>
                         {evento.tieneNegocio ? (
-                          <span className="text-xs text-neutral-400" title="Se edita desde el CRM">
-                            Editar en el CRM
+                          <span className="text-xs text-neutral-400">
+                            {evento.cotizacion ? 'Se modifica en Cotizaciones' : 'Editar en el CRM'}
                           </span>
                         ) : (
                           <button

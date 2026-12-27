@@ -6,6 +6,7 @@ import {
   type CotizacionLineaInput,
   type GanarNegocioInput,
   type NegocioGanadoUpdateInput,
+  type NegocioOperativoInput,
   type NegocioInput,
 } from '@erp-afuego/shared';
 import { prisma } from '../../lib/prisma.js';
@@ -444,6 +445,14 @@ export async function updateNegocioGanado(id: string, input: NegocioGanadoUpdate
     throw new HttpError(409, 'Solo se puede editar así un negocio ya ganado, con venta asociada');
   }
 
+  const cotizacion = await prisma.cotizacion.findFirst({ where: { negocioId: id }, select: { id: true } });
+  if (cotizacion) {
+    throw new HttpError(
+      409,
+      'Este negocio nació de una cotización: fecha, valor, opciones, personas e impuesto se cambian desde Cotizaciones, con "Modificar cotización vendida". Aquí solo la hora y la dirección.',
+    );
+  }
+
   const evento = await prisma.evento.findUnique({ where: { id: negocio.eventoId } });
   if (!evento) {
     throw new HttpError(404, 'La venta asociada a este negocio no existe');
@@ -518,6 +527,29 @@ export async function updateNegocioGanado(id: string, input: NegocioGanadoUpdate
     });
   });
 
+  return serialize(actualizado);
+}
+
+// Propuesta 003 · etapa 3: hora y dirección de un negocio ya ganado. No toca
+// valores, fechas ni opciones (eso se hace modificando la cotización).
+export async function updateNegocioOperativo(id: string, input: NegocioOperativoInput) {
+  const negocio = await prisma.negocio.findUnique({ where: { id } });
+  if (!negocio) {
+    throw new HttpError(404, 'Negocio no encontrado');
+  }
+  if (negocio.etapa !== 'GANADO' || !negocio.eventoId) {
+    throw new HttpError(409, 'Solo se puede editar así un negocio ya ganado, con venta asociada');
+  }
+
+  const { count } = await prisma.agendaEvento.updateMany({
+    where: { eventoId: negocio.eventoId },
+    data: { horaServicio: input.horaServicio, direccion: input.direccion },
+  });
+  if (count === 0) {
+    throw new HttpError(404, 'Este evento no tiene registro en la Agenda: créalo desde la Agenda de Eventos.');
+  }
+
+  const actualizado = await prisma.negocio.findUniqueOrThrow({ where: { id }, include: includeRelations });
   return serialize(actualizado);
 }
 

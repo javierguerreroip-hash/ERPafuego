@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import {
   ETAPAS_NEGOCIO,
   ETAPA_NEGOCIO_LABELS,
   negocioGanadoUpdateSchema,
+  negocioOperativoSchema,
   negocioSchema,
   type ClienteDTO,
   type CotizacionDTO,
@@ -24,6 +26,7 @@ import { Modal } from '../components/Modal';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { GanarNegocioModal } from '../components/GanarNegocioModal';
 import { CotizacionDetalleModal } from '../components/CotizacionDetalleModal';
+import { EtiquetaVersion } from '../components/EtiquetaVersion';
 import { KpiCard } from '../components/KpiCard';
 import { Field, inputClass } from '../components/Field';
 import { formatCOP, formatDateOnly } from '../lib/format';
@@ -60,6 +63,7 @@ function rangoOpciones(c: CotizacionDTO | undefined): string {
 
 export function CRMPage() {
   const { token } = useAuth();
+  const navigate = useNavigate();
   const [negocios, setNegocios] = useState<NegocioDTO[]>([]);
   const [clientes, setClientes] = useState<ClienteDTO[]>([]);
   const [opcionesMenu, setOpcionesMenu] = useState<OpcionMenuDTO[]>([]);
@@ -86,6 +90,10 @@ export function CRMPage() {
   const [ganadoForm, setGanadoForm] = useState<NegocioGanadoUpdateInput | null>(null);
   const [ganadoFormError, setGanadoFormError] = useState<string | null>(null);
   const [ganadoSubmitting, setGanadoSubmitting] = useState(false);
+
+  // Negocio con cotización (propuesta 003): aquí solo se cambian hora y
+  // dirección; lo comercial se modifica en la cotización.
+  const soloOperativo = editingGanado ? cotizacionPorNegocio.has(editingGanado.id) : false;
 
   const resumenFilter = usePeriodFilter('MES');
   const { start: resumenStart, end: resumenEnd } = resumenFilter;
@@ -213,14 +221,16 @@ export function CRMPage() {
   async function handleSubmitGanado() {
     if (!editingGanado || !ganadoForm) return;
     setGanadoFormError(null);
-    const parsed = negocioGanadoUpdateSchema.safeParse(ganadoForm);
+    const parsed = soloOperativo
+      ? negocioOperativoSchema.safeParse(ganadoForm)
+      : negocioGanadoUpdateSchema.safeParse(ganadoForm);
     if (!parsed.success) {
       setGanadoFormError(parsed.error.issues[0]?.message ?? 'Datos inválidos');
       return;
     }
     setGanadoSubmitting(true);
     try {
-      await apiFetch(`/negocios/${editingGanado.id}/venta`, {
+      await apiFetch(`/negocios/${editingGanado.id}/${soloOperativo ? 'operativo' : 'venta'}`, {
         method: 'PUT',
         body: parsed.data,
         token,
@@ -379,6 +389,7 @@ export function CRMPage() {
                         {formatCOP(n.valorAntesImpuestos)}
                       </p>
                       <p className="text-xs text-neutral-400">Vendedor: {n.vendedorNombre}</p>
+                      <EtiquetaVersion cotizacion={cotizacionPorNegocio.get(n.id)} />
                       {(cotizacionPorNegocio.get(n.id)?.opciones.length ?? 0) > 1 && (
                         <p className="text-xs text-orange-600">
                           {cotizacionPorNegocio.get(n.id)?.opcionElegida
@@ -423,8 +434,16 @@ export function CRMPage() {
                             onClick={() => openEditGanado(n)}
                             className="text-orange-600 hover:underline"
                           >
-                            Editar cambios del cliente
+                            {cotizacionPorNegocio.has(n.id) ? 'Hora y dirección' : 'Editar cambios del cliente'}
                           </button>
+                          {cotizacionPorNegocio.has(n.id) && (
+                            <button
+                              onClick={() => navigate(`/cotizaciones?modificar=${cotizacionPorNegocio.get(n.id)?.id}`)}
+                              className="text-orange-600 hover:underline"
+                            >
+                              Modificar cotización vendida
+                            </button>
+                          )}
                         </div>
                       )}
 
@@ -544,14 +563,17 @@ export function CRMPage() {
 
       {editingGanado && ganadoForm && (
         <Modal
-          title="Editar cambios del cliente (negocio ganado)"
+          title={soloOperativo ? 'Hora y dirección del evento' : 'Editar cambios del cliente (negocio ganado)'}
           onClose={() => setEditingGanado(null)}
         >
           <div className="space-y-3">
             <p className="text-sm text-neutral-600">
-              Aquí se editan los datos comerciales de la venta de "{editingGanado.clienteNombre}":
-              se actualizan a la vez el negocio, la Venta y la Agenda.
+              {soloOperativo
+                ? `Evento de "${editingGanado.clienteNombre}". La fecha, el valor, las opciones, las personas y el impuesto se cambian con "Modificar cotización vendida".`
+                : `Aquí se editan los datos comerciales de la venta de "${editingGanado.clienteNombre}": se actualizan a la vez el negocio, la Venta y la Agenda.`}
             </p>
+            {!soloOperativo && (
+              <>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Fecha del evento">
                 <input
@@ -691,6 +713,8 @@ export function CRMPage() {
                 </select>
               </Field>
             </div>
+              </>
+            )}
             <div className="grid grid-cols-2 gap-3">
               <Field label="Hora del servicio">
                 <input

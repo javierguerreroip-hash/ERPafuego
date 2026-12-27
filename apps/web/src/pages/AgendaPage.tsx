@@ -247,6 +247,7 @@ export function AgendaPage() {
                           className="whitespace-nowrap text-xs text-orange-600 underline hover:text-orange-700"
                         >
                           Ver cotización
+                          {cotizaciones.get(r.cotizacionId)!.version > 1 && ` (v${cotizaciones.get(r.cotizacionId)!.version})`}
                         </button>
                       ) : (
                         <span className="text-xs text-neutral-300">—</span>

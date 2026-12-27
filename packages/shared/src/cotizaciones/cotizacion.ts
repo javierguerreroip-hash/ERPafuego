@@ -193,6 +193,8 @@ export interface CotizacionDTO {
   // Propuesta 003: número de la versión vigente (1 = la original; sube con cada
   // modificación de la cotización ya vendida).
   version: number;
+  // Total antes de impuestos de la versión 1; null si nunca se modificó después de vender.
+  valorOriginal: number | null;
   // TODAS las opciones normalizadas, en orden, con sus totales.
   opciones: CotizacionOpcionDTO[];
   negocioId: string | null;

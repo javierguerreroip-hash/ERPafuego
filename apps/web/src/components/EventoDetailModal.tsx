@@ -9,6 +9,7 @@ import { apiFetch } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { formatCOP } from '../lib/format';
 import { ArchivosSection } from './ArchivosSection';
+import { EtiquetaVersion } from './EtiquetaVersion';
 import { Modal } from './Modal';
 import { inputClass } from './Field';
 
@@ -154,6 +155,7 @@ export function EventoDetailModal({
             <div>
               <p className="text-neutral-500">Valor antes de impuestos</p>
               <p className="font-medium">{formatCOP(evento.valorAntesImpuestos)}</p>
+              <EtiquetaVersion cotizacion={evento.cotizacion} />
             </div>
             <div>
               <p className="text-neutral-500">Valor después de impuestos</p>

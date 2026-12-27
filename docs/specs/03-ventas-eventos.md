@@ -25,6 +25,7 @@ Alimenta Inventario, Dashboard, CMV, Estado de Resultados, Agenda y Cartera.
 ### Entrega 3 (2026-11-23, construida, pendiente de verificar): Ventas recibe, no crea
 - **Ya no existe "Nuevo evento"**: la API rechaza crear una venta directa. Toda venta nace al marcar "Ganado" un negocio del CRM.
 - Una venta que **viene de un negocio** ya no se edita en Ventas: el botón dice "Editar en el CRM" y la API rechaza el cambio (409). Sus datos comerciales (cliente, fecha, valor, opciones de menú, personas, impuesto y vendedor) se editan en el CRM, en "Editar cambios del cliente", que actualiza negocio, venta y agenda a la vez.
+- **Con cotización (propuesta 003 · etapa 3, 2026-12-27):** si el negocio nació de una cotización, sus datos comerciales se cambian en **Cotizaciones** ("Modificar cotización vendida"), no en el CRM; Ventas dice "Se modifica en Cotizaciones" y, si hay versión 2 o más, muestra "Cotización vN (original $X)".
 - Las ventas **históricas sin negocio** siguen pudiéndose editar aquí.
 - En Ventas se siguen cargando **consumos y costos**, adjuntos y se ve la utilidad de cada evento.
 

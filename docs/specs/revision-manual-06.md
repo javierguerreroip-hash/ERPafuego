@@ -73,6 +73,8 @@ Antes: en **Ventas**, abre la prueba y carga **un consumo** pequeño. Anota el c
   *Debe pasar:* el consumo y el costo siguen iguales, y el saldo en Cartera sube al nuevo valor.
 - [ ] **15.** Modifica otra vez, cambiando solo la fecha al **16/06/2027**.
   *Debe pasar:* la Agenda muestra el 16; contacto, hora y dirección no cambian.
+- [ ] **19.** Después de modificar, mira la prueba en **CRM**, **Ventas** y **Agenda** (botón Editar del evento).
+  *Debe pasar:* CRM y Ventas dicen "Cotización v2 (original $…)"; la Agenda muestra la logística vendida; en el CRM el botón "Hora y dirección" solo pide esos dos datos.
 
 ## Parte E · Permisos (necesita un usuario de Operación)
 

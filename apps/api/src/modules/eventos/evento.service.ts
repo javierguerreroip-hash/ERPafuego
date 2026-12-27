@@ -23,7 +23,17 @@ const includeSummary = {
   vendedor: true,
   registeredBy: true,
   consumos: true,
-  negocio: { select: { id: true } },
+  negocio: {
+    select: {
+      id: true,
+      cotizacion: {
+        select: {
+          version: true,
+          versiones: { select: { totalDespues: true }, orderBy: { numero: 'asc' }, take: 1 },
+        },
+      },
+    },
+  },
 } satisfies Prisma.EventoInclude;
 
 type EventoWithSummary = Prisma.EventoGetPayload<{ include: typeof includeSummary }>;
@@ -63,6 +73,15 @@ function serializeSummary(evento: EventoWithSummary) {
     vendedorId: evento.vendedorId,
     vendedorNombre: evento.vendedor?.name ?? null,
     tieneNegocio: evento.negocio !== null,
+    cotizacion: evento.negocio?.cotizacion
+      ? {
+          version: evento.negocio.cotizacion.version,
+          valorOriginal:
+            evento.negocio.cotizacion.version > 1 && evento.negocio.cotizacion.versiones[0]
+              ? Number(evento.negocio.cotizacion.versiones[0].totalDespues)
+              : null,
+        }
+      : null,
     costoTotal,
     costoTotalPorcentaje: calcularCostoPorcentaje(costoTotal, valorAntesImpuestos),
     utilidadOperacional: utilidad.valor,
@@ -186,7 +205,7 @@ export async function updateEvento(id: string, input: EventoInput) {
   if (negocioLigado) {
     throw new HttpError(
       409,
-      'Esta venta viene de un negocio del CRM: sus datos comerciales (fecha, valor, opciones de menú, personas, impuesto y vendedor) se editan desde el CRM, en "Editar cambios del cliente".',
+      'Esta venta viene de un negocio del CRM: sus datos comerciales (fecha, valor, opciones de menú, personas, impuesto y vendedor) se cambian desde Cotizaciones, con "Modificar cotización vendida" (si no tiene cotización, desde el CRM).',
     );
   }
 

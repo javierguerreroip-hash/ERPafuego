@@ -6,10 +6,12 @@ import {
   type AgendaEventoDTO,
   type AgendaEventoInput,
   type EventoDisponibleDTO,
+  logisticaVendida,
 } from '@erp-afuego/shared';
 import { apiFetch } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { ArchivosSection } from './ArchivosSection';
+import { EtiquetaVersion } from './EtiquetaVersion';
 import { Modal } from './Modal';
 import { Field, inputClass } from './Field';
 import type { CotizacionDTO } from '@erp-afuego/shared';
@@ -136,6 +138,19 @@ export function AgendaEventoFormModal({
             {formatDateOnly(editing.fecha)}
             <br />
             Estos datos vienen del Módulo 3 y no se editan aquí.
+            <EtiquetaVersion cotizacion={cotizacion} />
+            {cotizacion && logisticaVendida(cotizacion).length > 0 && (
+              <div className="mt-2 text-neutral-700">
+                <p className="font-medium">Logística vendida</p>
+                <ul className="list-disc pl-4">
+                  {logisticaVendida(cotizacion).map((linea, i) => (
+                    <li key={i}>
+                      {linea.cantidad} × {linea.descripcion}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {cotizacion && onVerCotizacion && (
               <button
                 type="button"

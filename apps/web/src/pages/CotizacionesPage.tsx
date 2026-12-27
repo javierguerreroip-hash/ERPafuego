@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   COTIZACION_CONDICIONES_DEFAULT,
   COTIZACION_MAX_OPCIONES,
@@ -208,6 +209,17 @@ export function CotizacionesPage() {
     loadAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Acceso directo desde la tarjeta del CRM: /cotizaciones?modificar=<id>.
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    const id = searchParams.get('modificar');
+    if (loading || !id) return;
+    setSearchParams({}, { replace: true });
+    const vendida = cotizaciones.find((c) => c.id === id && c.negocioEtapa === 'GANADO');
+    if (vendida) openEditar(vendida);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
 
   function openNueva() {
     setEditing(null);

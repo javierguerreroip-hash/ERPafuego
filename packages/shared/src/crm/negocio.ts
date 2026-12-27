@@ -97,6 +97,15 @@ export const negocioGanadoUpdateSchema = z.object({
 
 export type NegocioGanadoUpdateInput = z.infer<typeof negocioGanadoUpdateSchema>;
 
+// Propuesta 003 · etapa 3: en un negocio ganado que nació de una cotización, el
+// CRM solo cambia datos operativos; lo comercial se modifica en la cotización.
+export const negocioOperativoSchema = z.object({
+  horaServicio: z.string().max(20).default(''),
+  direccion: z.string().max(300).default(''),
+});
+
+export type NegocioOperativoInput = z.infer<typeof negocioOperativoSchema>;
+
 // Vendedores disponibles para asignar en el CRM: usuarios activos con rol
 // Administrador o Ventas (Operación y Cocina/Nómina no venden).
 export interface VendedorDisponibleDTO {

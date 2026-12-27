@@ -24,12 +24,15 @@ type CotizacionWithRelations = Cotizacion & {
   taxRate: TaxRate | null;
   registeredBy: Pick<User, 'name'>;
   negocio: { etapa: EtapaNegocio } | null;
+  versiones: { totalDespues: Prisma.Decimal }[];
 };
 
 const includeRelations = {
   taxRate: true,
   registeredBy: { select: { name: true } },
   negocio: { select: { etapa: true } },
+  // La versión 1 guarda el valor original (etiqueta "Cotización vN (original $X)").
+  versiones: { select: { totalDespues: true }, orderBy: { numero: 'asc' }, take: 1 },
 } as const;
 
 function serialize(cotizacion: CotizacionWithRelations) {
@@ -88,6 +91,8 @@ function serialize(cotizacion: CotizacionWithRelations) {
     opcionPrincipal: cotizacion.opcionPrincipal,
     opcionElegida: cotizacion.opcionElegida,
     version: cotizacion.version,
+    valorOriginal:
+      cotizacion.version > 1 && cotizacion.versiones[0] ? Number(cotizacion.versiones[0].totalDespues) : null,
     opciones,
     registeredByName: cotizacion.registeredBy.name,
     createdAt: cotizacion.createdAt.toISOString(),

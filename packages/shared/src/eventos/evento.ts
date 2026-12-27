@@ -66,6 +66,9 @@ export interface EventoDTO {
   // sus datos comerciales (cliente, fecha, valor, opciones, personas,
   // impuesto, vendedor) solo se editan desde el CRM.
   tieneNegocio: boolean;
+  // Cotización de la que nació la venta (null en ventas sin cotización). Con
+  // versión 2 o más, valorOriginal es el total de la versión 1.
+  cotizacion: { version: number; valorOriginal: number | null } | null;
   costoTotal: number;
   costoTotalPorcentaje: number;
   utilidadOperacional: number;

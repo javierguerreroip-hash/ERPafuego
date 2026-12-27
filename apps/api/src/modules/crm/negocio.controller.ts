@@ -1,5 +1,10 @@
 import type { NextFunction, Request, Response } from 'express';
-import { ganarNegocioSchema, negocioGanadoUpdateSchema, negocioSchema } from '@erp-afuego/shared';
+import {
+  ganarNegocioSchema,
+  negocioGanadoUpdateSchema,
+  negocioOperativoSchema,
+  negocioSchema,
+} from '@erp-afuego/shared';
 import { HttpError } from '../../middleware/error.middleware.js';
 import { assertDeleteAuthorized } from '../../middleware/delete-auth.js';
 import * as negocioService from './negocio.service.js';
@@ -62,6 +67,15 @@ export async function updateGanadoHandler(req: Request, res: Response, next: Nex
   try {
     const input = negocioGanadoUpdateSchema.parse(req.body);
     res.json(await negocioService.updateNegocioGanado(req.params.id, input));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateOperativoHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const input = negocioOperativoSchema.parse(req.body);
+    res.json(await negocioService.updateNegocioOperativo(req.params.id, input));
   } catch (error) {
     next(error);
   }

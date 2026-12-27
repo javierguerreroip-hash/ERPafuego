@@ -10,6 +10,7 @@ import {
   perderHandler,
   updateGanadoHandler,
   updateHandler,
+  updateOperativoHandler,
 } from './negocio.controller.js';
 
 export const negocioRouter = Router();
@@ -25,6 +26,7 @@ negocioRouter.get('/', listHandler);
 negocioRouter.post('/', createHandler);
 negocioRouter.put('/:id', updateHandler);
 negocioRouter.put('/:id/venta', updateGanadoHandler);
+negocioRouter.put('/:id/operativo', updateOperativoHandler);
 negocioRouter.patch('/:id/perder', perderHandler);
 negocioRouter.patch('/:id/ganar', ganarHandler);
 negocioRouter.delete('/:id', deleteHandler);
