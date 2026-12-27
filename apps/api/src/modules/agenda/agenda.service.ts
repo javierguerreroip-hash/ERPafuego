@@ -180,7 +180,8 @@ export async function updateAgendaEvento(id: string, input: AgendaEventoUpdateIn
 
 export async function listVendedores() {
   return prisma.user.findMany({
-    where: { OR: [{ role: 'VENTAS' }, { esVendedor: true }] },
+    // Los mismos que pueden vender en el CRM: también los Administradores.
+    where: { OR: [{ role: 'VENTAS' }, { esVendedor: true }, { role: 'ADMINISTRADOR', active: true }] },
     select: { id: true, name: true },
     orderBy: { name: 'asc' },
   });

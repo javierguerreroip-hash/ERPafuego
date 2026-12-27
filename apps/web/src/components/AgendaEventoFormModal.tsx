@@ -221,6 +221,10 @@ export function AgendaEventoFormModal({
             className={`${inputClass} disabled:bg-neutral-100 disabled:text-neutral-500`}
           >
             <option value="">Sin asignar</option>
+            {/* El vendedor guardado se muestra aunque ya no esté en la lista (p. ej. usuario inactivo). */}
+            {editing?.vendedorId && !vendedores.some((v) => v.id === editing.vendedorId) && (
+              <option value={editing.vendedorId}>{editing.vendedorNombre}</option>
+            )}
             {vendedores.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.name}
@@ -229,7 +233,7 @@ export function AgendaEventoFormModal({
           </select>
           {vendedorBloqueado && (
             <p className="mt-1 text-xs text-neutral-500">
-              Viene de la venta (seleccionado en el CRM). Para cambiarlo, edita la venta.
+              Viene de la venta: se elige al hacer la cotización.
             </p>
           )}
         </Field>

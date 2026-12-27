@@ -10,6 +10,7 @@ Desde 2026-11-18, cada fila nueva debe enlazar a su ficha.
 
 | Fecha | Cambio | Hash |
 |---|---|---|
+| 2026-12-27 | Corrección: en la Agenda el vendedor salía "Sin asignar" cuando era un Administrador; la lista ahora los incluye, como el CRM | pendiente |
 | 2026-12-27 | Corrección: una venta pagada por completo salía "Vencida" con saldo $ 0 por centavos sobrantes; menos de $1 ahora es saldo 0. Ficha 07 | pendiente |
 | 2026-12-27 | Decisión del dueño: 3 ventas antiguas sin negocio (sep y oct 2026) se quedan así. Solo documentación | - |
 | 2026-12-27 | Propuesta 008: cada pago de cliente es Anticipo, Abono o Pago total (este igual al saldo, con aviso si sobra); el Administrador puede anular uno con motivo y queda visible sin sumar. Cambio de base de datos en "abonos". Ficha 07 | pendiente |
