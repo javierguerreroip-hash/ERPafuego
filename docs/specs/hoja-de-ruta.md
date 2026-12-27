@@ -23,7 +23,7 @@ Son decisiones de negocio; sin ellas el plano deja cosas "por confirmar".
 | B7 | Registrar compras desde la factura electrónica (XML) | [propuesta 005](propuestas/005-compras-desde-factura-electronica.md) | **Aprobada 2026-12-10.** Etapa 1 (leer XML y armar el borrador) verificada; etapa 2 (memoria por proveedor y respaldo del archivo) verificada; etapa 3 (bandeja de facturas con carga múltiple) construida, pendiente de verificar; etapa 4 (conexión con el Apps Script) construida, pendiente de activar y verificar |
 | B8 | Agregar líneas a una factura de compra ya registrada | [propuesta 006](propuestas/006-agregar-lineas-a-factura-registrada.md) | **Aprobada y construida 2026-12-11; pendiente de verificar** |
 | B9 | Cartera: total por cobrar por período y sin eventos futuros | [propuesta 007](propuestas/007-cartera-total-por-cobrar.md) | **Selector Total / Mes y "Por cobrar futuro" construidos 2026-12-22; pendiente de verificar** |
-| B10 | Pagos de clientes solo en Cartera (anticipo, abono, pago total) | [propuesta 008](propuestas/008-pagos-solo-en-cartera.md) | **Propuesta 2026-12-22, pendiente de aprobación** |
+| B10 | Pagos de clientes solo en Cartera (anticipo, abono, pago total) | [propuesta 008](propuestas/008-pagos-solo-en-cartera.md) | **Construida 2026-12-27** (pagos solo en Cartera, tipos y anulación); pendiente de verificar. Sin traer los anticipos antiguos a la lista |
 | B11 | Pantalla de Impuestos: proyección por bimestre (consumo, IVA y SIMPLE) | [propuesta 009](propuestas/009-pantalla-impuestos.md) | **HECHA 2026-12-22** ([ficha 09](09-impuestos.md)); falta comparar con el contador |
 | B4 | Error al guardar cotización | — | **RESUELTA 2026-11-23:** el dueño confirmó que ya guarda sin problema |
 

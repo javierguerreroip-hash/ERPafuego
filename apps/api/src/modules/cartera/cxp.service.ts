@@ -15,6 +15,9 @@ function serializeAbono(abono: Abono & { registeredBy: Pick<User, 'name'> }) {
     fecha: abono.fecha.toISOString(),
     registeredByName: abono.registeredBy.name,
     createdAt: abono.createdAt.toISOString(),
+    // Los pagos a proveedores no tienen tipos ni anulación (propuesta 008).
+    tipoPago: abono.tipoPago,
+    anulacion: null,
   };
 }
 

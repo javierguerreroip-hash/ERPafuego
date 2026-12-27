@@ -379,7 +379,7 @@ export async function removeConsumo(eventoId: string, consumoId: string) {
 export async function deleteEvento(id: string) {
   await findEventoOrThrow(id);
 
-  const abonos = await prisma.abono.count({ where: { eventoId: id } });
+  const abonos = await prisma.abono.count({ where: { eventoId: id, anuladoAt: null } });
   if (abonos > 0) {
     throw new HttpError(
       409,
@@ -388,6 +388,8 @@ export async function deleteEvento(id: string) {
   }
 
   await prisma.$transaction(async (tx) => {
+    // Los pagos anulados no se borran: solo se sueltan de la venta que se elimina.
+    await tx.abono.updateMany({ where: { eventoId: id, anuladoAt: { not: null } }, data: { eventoId: null } });
     await tx.agendaEvento.deleteMany({ where: { eventoId: id } });
     await tx.negocio.updateMany({
       where: { eventoId: id },

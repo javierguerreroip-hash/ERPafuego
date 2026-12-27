@@ -2,6 +2,9 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import {
   ESTADOS_CARTERA,
   ESTADO_CARTERA_LABELS,
+  sumarPagosVigentes,
+  TIPO_PAGO_LABELS,
+  type TipoPagoCliente,
   type AbonoInput,
   type CarteraTotalesDTO,
   type ClienteDTO,
@@ -60,9 +63,9 @@ function textosPorcentaje(r: CuentaPorCobrarDTO): string[] {
   return [`${pct(base)} antes de imp.`, `${pct(total)} del total`];
 }
 
-// Lo pagado = anticipo antiguo de la Agenda + abonos registrados.
-function pagado(r: { anticipo: number; abonos: { valor: number }[] }) {
-  return r.abonos.reduce((suma, a) => suma + a.valor, r.anticipo);
+// Lo pagado = anticipo antiguo de la Agenda + pagos no anulados.
+function pagado(r: { anticipo: number; abonos: { valor: number; anulacion: unknown }[] }) {
+  return r.anticipo + sumarPagosVigentes(r.abonos.map((a) => ({ valor: a.valor, anulado: a.anulacion !== null })));
 }
 
 export function CarteraPage() {
@@ -94,7 +97,12 @@ export function CarteraPage() {
   // Administrador, post-lanzamiento 2026-09-29); ausente = registrando
   // uno nuevo.
   const [abonoFor, setAbonoFor] = useState<
-    | { tipo: 'CXC'; eventoId: string; saldo: number; editAbono?: { id: string; valor: number; fecha: string } }
+    | {
+        tipo: 'CXC';
+        eventoId: string;
+        saldo: number;
+        editAbono?: { id: string; valor: number; fecha: string; tipoPago: TipoPagoCliente };
+      }
     | { tipo: 'CXP'; cuentaId: string; saldo: number; editAbono?: { id: string; valor: number; fecha: string } }
     | null
   >(null);
@@ -185,6 +193,22 @@ export function CarteraPage() {
       window.location.reload();
     } catch (err) {
       window.alert(err instanceof Error ? err.message : 'No se pudo corregir el anticipo');
+    }
+  }
+
+  // Anular un pago de cliente (propuesta 008): solo Administrador, con motivo.
+  async function anularPago(abonoId: string, valor: number) {
+    const motivo = window.prompt(`Vas a anular un pago de ${formatCOP(valor)}. No se puede deshacer. Escribe el motivo:`);
+    if (motivo === null) return;
+    if (motivo.trim().length < 5) {
+      window.alert('Escribe el motivo (mínimo 5 letras).');
+      return;
+    }
+    try {
+      await apiFetch(`/cartera/abonos/${abonoId}/anular`, { method: 'PUT', body: { motivo }, token });
+      await Promise.all([loadTab(), loadTotales()]);
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'No se pudo anular el pago');
     }
   }
 
@@ -434,7 +458,7 @@ export function CarteraPage() {
                             }}
                             className="text-orange-600 hover:underline"
                           >
-                            Anticipo / abono
+                            Registrar pago
                           </button>
                         )}
                       </td>
@@ -443,32 +467,48 @@ export function CarteraPage() {
                       <tr className="border-t bg-neutral-50">
                         <td colSpan={8} className="px-4 py-3">
                           <p className="mb-1 text-xs font-medium text-neutral-500">
-                            Abonos ({r.opcionMenuNombre})
+                            Pagos ({r.opcionMenuNombre})
                           </p>
                           {r.abonos.length === 0 ? (
-                            <p className="text-xs text-neutral-400">Sin abonos registrados.</p>
+                            <p className="text-xs text-neutral-400">Sin pagos registrados.</p>
                           ) : (
                             <ul className="space-y-0.5 text-xs text-neutral-600">
                               {r.abonos.map((a) => (
                                 <li key={a.id} className="flex items-center justify-between gap-2">
                                   <span>
-                                    {formatDateOnly(a.fecha)} — {formatCOP(a.valor)} (registrado por{' '}
-                                    {a.registeredByName})
+                                    <span className={a.anulacion ? 'text-neutral-400 line-through' : ''}>
+                                      {formatDateOnly(a.fecha)} — {TIPO_PAGO_LABELS[a.tipoPago]}: {formatCOP(a.valor)}{' '}
+                                      (registrado por {a.registeredByName})
+                                    </span>
+                                    {a.anulacion && (
+                                      <span className="block text-red-600">
+                                        Anulado por {a.anulacion.porNombre} el {formatDateOnly(a.anulacion.fecha)}:{' '}
+                                        {a.anulacion.motivo}
+                                      </span>
+                                    )}
                                   </span>
-                                  {user?.role === 'ADMINISTRADOR' && (
-                                    <button
-                                      onClick={() =>
-                                        setAbonoFor({
-                                          tipo: 'CXC',
-                                          eventoId: r.eventoId,
-                                          saldo: r.saldoPendiente,
-                                          editAbono: { id: a.id, valor: a.valor, fecha: a.fecha },
-                                        })
-                                      }
-                                      className="shrink-0 text-orange-600 hover:underline"
-                                    >
-                                      Editar
-                                    </button>
+                                  {user?.role === 'ADMINISTRADOR' && !a.anulacion && (
+                                    <span className="flex shrink-0 gap-3">
+                                      <button
+                                        onClick={() =>
+                                          setAbonoFor({
+                                            tipo: 'CXC',
+                                            eventoId: r.eventoId,
+                                            saldo: r.saldoPendiente,
+                                            editAbono: { id: a.id, valor: a.valor, fecha: a.fecha, tipoPago: a.tipoPago },
+                                          })
+                                        }
+                                        className="text-orange-600 hover:underline"
+                                      >
+                                        Editar
+                                      </button>
+                                      <button
+                                        onClick={() => anularPago(a.id, a.valor)}
+                                        className="text-red-600 hover:underline"
+                                      >
+                                        Anular
+                                      </button>
+                                    </span>
                                   )}
                                 </li>
                               ))}
@@ -587,13 +627,16 @@ export function CarteraPage() {
         <AbonoModal
           title={
             abonoFor.editAbono
-              ? 'Editar abono'
+              ? abonoFor.tipo === 'CXC'
+                ? 'Editar pago'
+                : 'Editar abono'
               : abonoFor.tipo === 'CXC'
-                ? 'Registrar abono — Cuenta por cobrar'
+                ? 'Registrar pago — Cuenta por cobrar'
                 : 'Registrar abono — Cuenta por pagar'
           }
           saldoPendiente={abonoFor.saldo}
           initial={abonoFor.editAbono}
+          esCliente={abonoFor.tipo === 'CXC'}
           onClose={() => setAbonoFor(null)}
           onSubmit={handleAbono}
         />

@@ -10,6 +10,7 @@ Desde 2026-11-18, cada fila nueva debe enlazar a su ficha.
 
 | Fecha | Cambio | Hash |
 |---|---|---|
+| 2026-12-27 | Propuesta 008: cada pago de cliente es Anticipo, Abono o Pago total (este igual al saldo, con aviso si sobra); el Administrador puede anular uno con motivo y queda visible sin sumar. Cambio de base de datos en "abonos". Ficha 07 | pendiente |
 | 2026-12-27 | Propuesta 003 · etapa 3: etiqueta "Cotización vN (original $X)" en CRM y Ventas, "vN" y logística vendida en la Agenda; en negocios con cotización el CRM solo cambia hora y dirección (lo comercial, con "Modificar cotización vendida"). Fichas 03 y 06 | pendiente |
 | 2026-12-23 | Script de facturas: Google no lista los adjuntos de los correos de Wahio (FVE2253); ahora se sacan del correo original. Probado con un correo simulado; falta probarlo en Google. | pendiente |
 | 2026-12-23 | Script de facturas: repasa los últimos 4 días aunque estén marcados y solo marca si había adjuntos (caso FVE2253). Falta pegarlo en Google. | pendiente |

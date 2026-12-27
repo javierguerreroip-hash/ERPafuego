@@ -1,5 +1,6 @@
 import type { Abono, User } from '@prisma/client';
 import { nombreOpcionesEvento } from '../eventos/evento-opciones.js';
+import { errorDePago, sumarPagosVigentes } from '@erp-afuego/shared';
 import type { AbonoInput } from '@erp-afuego/shared';
 import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../middleware/error.middleware.js';
@@ -14,13 +15,23 @@ function round2(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
-function serializeAbono(abono: Abono & { registeredBy: Pick<User, 'name'> }) {
+function serializeAbono(
+  abono: Abono & { registeredBy: Pick<User, 'name'>; anuladoBy: Pick<User, 'name'> | null },
+) {
   return {
     id: abono.id,
     valor: Number(abono.valor),
     fecha: abono.fecha.toISOString(),
     registeredByName: abono.registeredBy.name,
     createdAt: abono.createdAt.toISOString(),
+    tipoPago: abono.tipoPago,
+    anulacion: abono.anuladoAt
+      ? {
+          motivo: abono.motivoAnulacion ?? '',
+          porNombre: abono.anuladoBy?.name ?? '',
+          fecha: abono.anuladoAt.toISOString(),
+        }
+      : null,
   };
 }
 
@@ -40,7 +51,7 @@ export async function listCxC(filters: {
       opcionMenu: true,
       opciones: { include: { opcionMenu: true } },
       agenda: true,
-      abonos: { include: { registeredBy: true }, orderBy: { fecha: 'desc' } },
+      abonos: { include: { registeredBy: true, anuladoBy: true }, orderBy: { fecha: 'desc' } },
     },
     orderBy: { fecha: 'desc' },
   });
@@ -49,7 +60,9 @@ export async function listCxC(filters: {
   const resultados = eventos.map((evento) => {
     const valorTotalFacturado = Number(evento.valorDespuesImpuestos);
     const anticipo = evento.agenda ? Number(evento.agenda.anticipo) : 0;
-    const totalAbonos = evento.abonos.reduce((sum, a) => sum + Number(a.valor), 0);
+    const totalAbonos = sumarPagosVigentes(
+      evento.abonos.map((a) => ({ valor: Number(a.valor), anulado: a.anuladoAt !== null })),
+    );
     const saldoPendiente = calcularSaldoPendiente(valorTotalFacturado, round2(anticipo + totalAbonos));
 
     return {
@@ -75,13 +88,25 @@ export async function listCxC(filters: {
 }
 
 export async function addAbonoCxC(eventoId: string, input: AbonoInput, registeredById: string) {
-  const evento = await prisma.evento.findUnique({ where: { id: eventoId } });
+  const evento = await prisma.evento.findUnique({
+    where: { id: eventoId },
+    include: { agenda: true, abonos: true },
+  });
   if (!evento) {
     throw new HttpError(404, 'Evento no encontrado');
+  }
+  const tipoPago = input.tipoPago ?? 'ABONO';
+  const pagado =
+    Number(evento.agenda?.anticipo ?? 0) +
+    sumarPagosVigentes(evento.abonos.map((a) => ({ valor: Number(a.valor), anulado: a.anuladoAt !== null })));
+  const error = errorDePago(tipoPago, input.valor, round2(Number(evento.valorDespuesImpuestos) - pagado));
+  if (error) {
+    throw new HttpError(422, error);
   }
   await prisma.abono.create({
     data: {
       tipo: 'CXC',
+      tipoPago,
       eventoId,
       valor: input.valor,
       fecha: new Date(input.fecha),

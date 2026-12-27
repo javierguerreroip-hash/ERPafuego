@@ -425,7 +425,7 @@ export async function modificarCotizacionVendida(
   }
   const evento = await prisma.evento.findUnique({
     where: { id: negocio.eventoId },
-    include: { agenda: true, abonos: true },
+    include: { agenda: true, abonos: { where: { anuladoAt: null } } },
   });
   if (!evento) {
     throw new HttpError(404, 'La venta asociada a esta cotización no existe');

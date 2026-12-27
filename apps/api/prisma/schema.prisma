@@ -76,6 +76,7 @@ model User {
   negociosComoVendedor  Negocio[]               @relation("NegocioVendedor")
   agendaComoVendedor    AgendaEvento[]          @relation("AgendaEventoVendedor")
   abonosRegistrados    Abono[]                 @relation("AbonoRegisteredBy")
+  abonosAnulados       Abono[]                 @relation("AbonoAnuladoBy")
   cotizacionesRegistradas Cotizacion[]         @relation("CotizacionRegisteredBy")
   cotizacionesComoVendedor Cotizacion[]        @relation("CotizacionVendedor")
   cotizacionVersiones CotizacionVersion[] @relation("CotizacionVersionCreadaPor")
@@ -654,6 +655,12 @@ enum TipoAbono {
 // estar presente según `tipo` (se valida en el servicio). El saldo
 // pendiente siempre se calcula sumando estos abonos, nunca se
 // sobrescribe un campo "saldo" directamente.
+enum TipoPago {
+  ANTICIPO
+  ABONO
+  PAGO_TOTAL
+}
+
 model Abono {
   id               String          @id @default(uuid())
   tipo             TipoAbono
@@ -666,6 +673,13 @@ model Abono {
   registeredById   String
   registeredBy     User            @relation("AbonoRegisteredBy", fields: [registeredById], references: [id])
   createdAt        DateTime        @default(now())
+  // Propuesta 008: tipo de pago de cliente y anulación (un pago anulado no
+  // suma, pero no se borra).
+  tipoPago         TipoPago        @default(ABONO)
+  anuladoAt        DateTime?
+  motivoAnulacion  String?
+  anuladoById      String?
+  anuladoBy        User?           @relation("AbonoAnuladoBy", fields: [anuladoById], references: [id])
 
   @@index([eventoId])
   @@index([cuentaPorPagarId])

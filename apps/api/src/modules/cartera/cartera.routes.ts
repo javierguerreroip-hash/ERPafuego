@@ -4,6 +4,7 @@ import { requireAuth, requireRole } from '../../middleware/auth.middleware.js';
 import {
   addAbonoCxCHandler,
   addAbonoCxPHandler,
+  anularPagoHandler,
   corregirAnticipoHandler,
   listCxCHandler,
   listCxPHandler,
@@ -27,3 +28,5 @@ carteraRouter.put('/cxc/:eventoId/anticipo', requireRole('ADMINISTRADOR'), corre
 // corregirlo queda exclusivo de Administrador, pedido explícito del
 // negocio. Un solo endpoint para CxC y CxP: el modelo Abono es el mismo.
 carteraRouter.put('/abonos/:abonoId', requireRole('ADMINISTRADOR'), updateAbonoHandler);
+// Anular un pago de cliente (propuesta 008): solo Administrador, con motivo.
+carteraRouter.put('/abonos/:abonoId/anular', requireRole('ADMINISTRADOR'), anularPagoHandler);

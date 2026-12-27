@@ -15,7 +15,9 @@ desde cuándo y qué está vencido.
   - **Vencida:** queda saldo y ya pasó la fecha de vencimiento.
   - **Pendiente:** cualquier otro caso.
 - **Abonos:** se guardan en un registro propio (fecha, valor y quién lo registró). **Nunca se sobrescribe un "saldo"**: se recalcula sumando abonos.
-- **Editar un abono (2026-09-29):** valor o fecha. Funciona igual para CxC y CxP. **Solo el Administrador.** No existe borrar abonos (no se ha pedido).
+- **Editar un abono (2026-09-29):** valor o fecha (y, en CxC, el tipo). Funciona igual para CxC y CxP. **Solo el Administrador.** No existe borrar abonos.
+- **Tipos de pago de clientes (propuesta 008, 2026-12-27):** cada pago en CxC es **Anticipo**, **Abono** o **Pago total**. El Pago total trae escrito el saldo y solo se acepta si es igual a él. Si un pago supera el saldo, el ERP avisa cuánto sobra y pide confirmar. Los pagos registrados antes quedan como "Abono". Las cuentas por pagar no cambian.
+- **Anular un pago de cliente (propuesta 008):** **solo el Administrador**, con motivo (mínimo 5 letras). El pago queda visible, tachado y con su motivo, y **no suma** en ningún cálculo. No se borra, no se puede editar ni reactivar.
 - Tableros independientes con totales (total y vencido), filtros por cliente/proveedor, estado y rango de fechas, y buscador.
 - **Tarjetas por cobrar (2026-12-22):** tienen un selector **Total / Mes** (por fecha del evento). Hay tres:
   - **Total por cobrar:** saldos de eventos **ya realizados** (fecha de hoy o anterior, hora de Colombia), pendientes y vencidos.
@@ -23,14 +25,14 @@ desde cuándo y qué está vencido.
   - **Por cobrar futuro:** saldos de eventos con fecha posterior a hoy.
   - Un saldo negativo (pago de más) no resta en ninguna. Las tarjetas de por pagar no usan el selector.
 - Exportación a Excel y PDF.
-- Una venta con **abonos** no se puede eliminar; una factura con abonos no permite eliminar su compra.
+- Una venta con **pagos vigentes** no se puede eliminar (los anulados no la bloquean); una factura con abonos no permite eliminar su compra.
 
 ## Quién puede hacer qué
-| Rol | Ver | Registrar abono | Editar abono |
-|---|---|---|---|
-| Administrador | Sí | Sí | **Sí (único)** |
-| Operación, Ventas | Sí | Sí | No |
-| Consulta | Sí | No | No |
+| Rol | Ver | Registrar pago | Editar | Anular (solo clientes) |
+|---|---|---|---|---|
+| Administrador | Sí | Sí | **Sí (único)** | **Sí (único)** |
+| Operación, Ventas | Sí | Sí | No | No |
+| Consulta | Sí | No | No | No |
 
 (Esto es lo que hace el código hoy. La documentación vieja decía "solo Administrador"; ver [diferencias por confirmar](diferencias-por-confirmar.md#quién-ve-qué).)
 
@@ -47,6 +49,8 @@ desde cuándo y qué está vencido.
 - [x] Una compra de contado no genera cuenta por pagar. _(prueba automática, 2026-12-17)_
 - [x] Un abono que deja el saldo en 0 pone la fila en Pagada. _(prueba automática, 2026-12-17)_
 - [ ] Un usuario Operación no ve el botón "Editar" en un abono.
+- [ ] Un pago de tipo Anticipo, Abono o Pago total baja el saldo una sola vez; "Pago total" deja la fila Pagada.
+- [ ] Un pago anulado no suma, se ve tachado con su motivo y solo el Administrador puede anular.
 
 ## Pruebas que lo vigilan
 `apps/api/src/modules/cartera/cartera.calculations.test.ts` (`calcularSaldoPendiente`, `calcularEstadoCartera`).

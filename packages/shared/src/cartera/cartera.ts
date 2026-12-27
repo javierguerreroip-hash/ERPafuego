@@ -14,7 +14,36 @@ export const ESTADO_CARTERA_LABELS: Record<EstadoCartera, string> = {
   VENCIDA: 'Vencida',
 };
 
+// Propuesta 008: tipo de un pago de cliente.
+export const TIPOS_PAGO = ['ANTICIPO', 'ABONO', 'PAGO_TOTAL'] as const;
+
+export type TipoPagoCliente = (typeof TIPOS_PAGO)[number];
+
+export const TIPO_PAGO_LABELS: Record<TipoPagoCliente, string> = {
+  ANTICIPO: 'Anticipo',
+  ABONO: 'Abono',
+  PAGO_TOTAL: 'Pago total',
+};
+
+// Solo cuentan los pagos no anulados.
+export function sumarPagosVigentes(pagos: { valor: number; anulado: boolean }[]): number {
+  return Math.round(pagos.reduce((s, p) => (p.anulado ? s : s + p.valor), 0) * 100) / 100;
+}
+
+// Un "Pago total" tiene que ser exactamente el saldo que falta.
+export function errorDePago(tipo: TipoPagoCliente, valor: number, saldo: number): string | null {
+  if (tipo === 'PAGO_TOTAL' && Math.abs(valor - saldo) > 0.01) {
+    return 'Un "Pago total" debe ser igual al saldo pendiente. Si es otro valor, márcalo como Abono o Anticipo.';
+  }
+  return null;
+}
+
+export const anularPagoSchema = z.object({
+  motivo: z.string().trim().min(5, 'Escribe el motivo (mínimo 5 letras)').max(300),
+});
+
 export const abonoSchema = z.object({
+  tipoPago: z.enum(TIPOS_PAGO).optional(),
   valor: z.number().positive('El abono debe ser mayor a 0'),
   fecha: z.string().min(1, 'La fecha es requerida'),
 });
@@ -27,6 +56,9 @@ export interface AbonoDTO {
   fecha: string;
   registeredByName: string;
   createdAt: string;
+  tipoPago: TipoPagoCliente;
+  // null si el pago está vigente.
+  anulacion: { motivo: string; porNombre: string; fecha: string } | null;
 }
 
 // CxC: un registro por cada Evento (ver decisión en el README — todo

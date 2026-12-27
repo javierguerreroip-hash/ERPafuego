@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../middleware/error.middleware.js';
 import type { NextFunction, Request, Response } from 'express';
-import { abonoSchema } from '@erp-afuego/shared';
+import { abonoSchema, anularPagoSchema } from '@erp-afuego/shared';
 import { calcularTotalesPorCobrar, hoyColombia } from './cartera.calculations.js';
 import * as abonoService from './abono.service.js';
 import * as cxcService from './cxc.service.js';
@@ -63,6 +63,16 @@ export async function updateAbonoHandler(req: Request, res: Response, next: Next
   try {
     const input = abonoSchema.parse(req.body);
     await abonoService.updateAbono(req.params.abonoId, input);
+    res.status(204).send();
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function anularPagoHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { motivo } = anularPagoSchema.parse(req.body);
+    await abonoService.anularPago(req.params.abonoId, motivo, req.user!.sub);
     res.status(204).send();
   } catch (error) {
     next(error);
