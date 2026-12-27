@@ -13,8 +13,11 @@ function toDateOnlyUTC(d: Date): number {
 // CxP = Valor de la factura − Abonos.
 // Misma fórmula (valorTotal − deducciones) para ambas — solo cambia qué
 // se pasa como deducciones.
+// Una diferencia de menos de 1 peso (centavos que la pantalla no muestra) es
+// saldo 0: en pesos no se puede cobrar ni pagar.
 export function calcularSaldoPendiente(valorTotal: number, deducciones: number): number {
-  return round2(valorTotal - deducciones);
+  const saldo = round2(valorTotal - deducciones);
+  return Math.abs(saldo) < 1 ? 0 : saldo;
 }
 
 // Estado siempre calculado, nunca editable manualmente. "Vencida" solo

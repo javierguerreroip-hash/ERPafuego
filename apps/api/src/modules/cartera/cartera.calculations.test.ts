@@ -17,6 +17,12 @@ describe('calcularSaldoPendiente', () => {
     expect(calcularSaldoPendiente(500000, 500000)).toBe(0);
   });
 
+  it('centavos sobrantes (menos de 1 peso) no dejan la fila vencida', () => {
+    expect(calcularSaldoPendiente(2_800_000.44, 2_800_000)).toBe(0);
+    expect(calcularSaldoPendiente(2_800_000, 2_800_000.4)).toBe(0);
+    expect(calcularSaldoPendiente(500_000, 499_999)).toBe(1);
+  });
+
   it('puede quedar en negativo si hay sobrepago (no se fuerza a 0)', () => {
     expect(calcularSaldoPendiente(500000, 600000)).toBe(-100000);
   });

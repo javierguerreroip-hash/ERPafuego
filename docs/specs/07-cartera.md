@@ -8,7 +8,7 @@ desde cuándo y qué está vencido.
 
 ## Reglas
 - **CxC (por cobrar): una fila por cada venta.** Valor facturado = valor **después** de impuestos de la venta. **Los anticipos y abonos se registran solo aquí** (pedido del dueño, 2026-12-23); la columna **Pagado** suma ambos. Los anticipos escritos antes en la Agenda se conservan y siguen sumando; solo el Administrador puede corregirlos desde Cartera (en 0 para quitar uno repetido). **Vencimiento = fecha del evento.** No existe un paso de "facturación" separado.
-  **Saldo = valor facturado − anticipo − abonos.**
+  **Saldo = valor facturado − anticipo − abonos.** Una diferencia de menos de $1 (centavos) cuenta como saldo 0, también en cuentas por pagar (2026-12-27).
 - **CxP (por pagar): una fila por cada factura** (proveedor + número de factura, agrupando las líneas de compra). Se genera **solo para compras a crédito**. **Saldo = valor de la factura − abonos.**
 - **Estado siempre calculado, nunca editable:**
   - **Pagada:** el saldo llegó a 0 (o menos, por sobrepago).
