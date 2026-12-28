@@ -45,7 +45,7 @@ las **Cuentas por Pagar** (si la compra fue a crédito).
 - [x] Registrar la misma factura dos veces para el mismo proveedor es rechazado, aunque el número se escriba con un espacio o guion distinto ("FE24364" vs "FE 24364"). _(verificado por el dueño, 2026-12-27)_
 - [x] Tras registrar, el último precio de compra del artículo cambia en Artículos. _(verificado por el dueño, 2026-12-27)_
 - [x] Al elegir un artículo se ve su unidad de medida. _(verificado por el dueño, 2026-12-27)_
-- [ ] Eliminar una compra de una factura con abonos es rechazado con mensaje claro.
+- [x] Eliminar una compra de una factura con abonos es rechazado con mensaje claro. _(verificado por el dueño, 2026-12-27)_
 - [ ] Un usuario Operación no ve el botón Eliminar.
 - [x] (Propuesta 005) Cargar el zip de una factura electrónica muestra el borrador con proveedor, fecha, número y líneas; nada se guarda hasta confirmar. _(verificado por el dueño, 2026-12-27)_
 - [x] (Propuesta 005) Colombina AVSA: 22,45 kg, costo $447.877 → ≈ $19.950/kg. Tortilla EURO: costo $29.400 por 4 und → $7.350 por unidad. _(verificado por el dueño, 2026-12)_
