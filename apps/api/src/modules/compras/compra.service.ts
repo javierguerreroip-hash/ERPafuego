@@ -8,6 +8,7 @@ import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../middleware/error.middleware.js';
 import { archivoDeBandeja, marcarGuardada } from './bandeja.service.js';
 import { normalizarNumeroFactura, normalizarTexto } from './factura-calculos.js';
+import { actualizarUltimoPrecio } from './ultimo-precio.js';
 import { generaCuentaPorPagar } from '../cartera/cartera.calculations.js';
 
 const includeRelations = {
@@ -167,13 +168,10 @@ export async function createCompraBatch(
           include: includeRelations,
         });
 
-        await tx.articulo.update({
-          where: { id: item.articuloId },
-          data: { lastPurchasePrice: item.unitPrice },
-        });
-
         compras.push(compra);
       }
+
+      for (const articuloId of articuloIds) await actualizarUltimoPrecio(tx, articuloId);
 
       // Respaldo del archivo de la factura (propuesta 005, etapa 2).
       if (archivo) {
@@ -378,14 +376,7 @@ export async function deleteCompra(id: string) {
   await prisma.$transaction(async (tx) => {
     await tx.compra.delete({ where: { id } });
 
-    const ultimaRestante = await tx.compra.findFirst({
-      where: { articuloId: compra.articuloId },
-      orderBy: [{ fecha: 'desc' }, { createdAt: 'desc' }],
-    });
-    await tx.articulo.update({
-      where: { id: compra.articuloId },
-      data: { lastPurchasePrice: ultimaRestante ? ultimaRestante.unitPrice : 0 },
-    });
+    await actualizarUltimoPrecio(tx, compra.articuloId);
 
     if (generaCuentaPorPagar(compra.condicionPago)) {
       const quedanCompras = await tx.compra.count({

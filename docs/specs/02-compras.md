@@ -9,7 +9,7 @@ las **Cuentas por Pagar** (si la compra fue a crédito).
 
 ## Reglas
 - Se registra por **factura**: proveedor, fecha, número de factura, condición de pago (contado/crédito) y, si es crédito, fecha de vencimiento. Cada factura lleva **varios ítems** (artículo, cantidad, precio unitario). Cada ítem queda como un registro de compra independiente, **todos guardados juntos o ninguno**.
-- Al guardar, el **último precio de compra** del artículo se actualiza solo.
+- El **último precio de compra** del artículo se actualiza solo al guardar o eliminar: es el de la compra con la **fecha más reciente** (a igual fecha, la registrada de último). Cargar después una factura antigua no lo cambia (2026-12-27).
 - En el formulario, cada ítem tiene primero un selector de **Categoría** que filtra los artículos (solo ayuda visual; la categoría real es la del artículo). Los selectores y el texto de ayuda muestran la **unidad de medida** del artículo (2026-10-12).
 - **No se repite el número de factura para el mismo proveedor** (2026-09-21). Distintos proveedores sí pueden repetir número. **La comparación ignora espacios, guiones y mayúsculas** (2026-12-11): "FE24364", "FE 24364" y "fe-24364" son la misma factura (antes se comparaba letra por letra y una factura se podía registrar dos veces).
 - Las compras **no se editan**. Para corregir, solo el **Administrador** puede **eliminar**, con la contraseña de autorización. Al eliminar: se recalcula el último precio de compra del artículo (la compra más reciente que quede, o $0), y si era la última línea de una factura a crédito se borra su cuenta por pagar. Se **bloquea** si esa factura ya tiene abonos registrados.
