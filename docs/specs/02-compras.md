@@ -43,7 +43,7 @@ las **Cuentas por Pagar** (si la compra fue a crédito).
 ## Criterios de aceptación
 - [ ] Registrar una factura de 12 ítems (con artículos repetidos) termina bien y no da "Error interno".
 - [ ] Registrar la misma factura dos veces para el mismo proveedor es rechazado, aunque el número se escriba con un espacio o guion distinto ("FE24364" vs "FE 24364").
-- [ ] Tras registrar, el último precio de compra del artículo cambia en Artículos.
+- [x] Tras registrar, el último precio de compra del artículo cambia en Artículos. _(verificado por el dueño, 2026-12-27)_
 - [x] Al elegir un artículo se ve su unidad de medida. _(verificado por el dueño, 2026-12-27)_
 - [ ] Eliminar una compra de una factura con abonos es rechazado con mensaje claro.
 - [ ] Un usuario Operación no ve el botón Eliminar.
