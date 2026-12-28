@@ -70,7 +70,7 @@ Los registros ya guardados con $0 **no se corrigen solos**: se quita y se vuelve
 | Consulta | Sí | No | No |
 
 ## Criterios de aceptación
-- [ ] Una venta con dos opciones muestra "A + B" en Ventas, Agenda y Cartera.
+- [x] Una venta con dos opciones muestra "A + B" en Ventas, Agenda y Cartera. _(verificado por el dueño, 2026-12-27)_
 - [x] El ranking cuenta cada opción como 1 y no duplica el total de personas atendidas. _(prueba automática, 2026-12-17)_
 - [ ] Filtrar por noviembre muestra en la tabla solo ventas de noviembre.
 - [x] Un artículo sin compras y con inventario inicial a $X se consume a $X (no a $X/2 ni $0). _(prueba automática, 2026-12-17)_

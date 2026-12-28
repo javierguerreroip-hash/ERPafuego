@@ -12,7 +12,7 @@ sin verificar de la [ficha 06](06-crm-cotizaciones-agenda.md).
 - En **Clientes**, crea un cliente llamado **PRUEBA** (con dirección).
 - La fecha del evento de prueba será **15 de junio de 2027**. Así no mueve las
   cifras de ningún mes real.
-- **No registres abonos** en la venta de prueba: con abonos no se puede eliminar.
+- Si registras pagos en la venta de prueba, **anúlalos** antes de eliminarla.
 
 ## Parte A · Armar la cotización (Cotizaciones → Nueva cotización)
 

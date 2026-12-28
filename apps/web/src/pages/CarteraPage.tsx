@@ -20,7 +20,7 @@ import { AbonoModal } from '../components/AbonoModal';
 import { KpiCard } from '../components/KpiCard';
 import { ExportButtons } from '../components/ExportButtons';
 import { inputClass } from '../components/Field';
-import { formatCOP, formatDateOnly } from '../lib/format';
+import { formatCOP, formatDateOnly, hoyISO } from '../lib/format';
 
 const CXC_COLUMNS = [
   { key: 'fecha', label: 'Fecha evento' },
@@ -482,7 +482,7 @@ export function CarteraPage() {
                                     </span>
                                     {a.anulacion && (
                                       <span className="block text-red-600">
-                                        Anulado por {a.anulacion.porNombre} el {formatDateOnly(a.anulacion.fecha)}:{' '}
+                                        Anulado por {a.anulacion.porNombre} el {formatDateOnly(hoyISO(new Date(a.anulacion.fecha)))}:{' '}
                                         {a.anulacion.motivo}
                                       </span>
                                     )}

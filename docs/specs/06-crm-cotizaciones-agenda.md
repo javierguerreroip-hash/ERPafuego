@@ -35,9 +35,9 @@ Cotización ──crea──▶ Negocio (CRM, "Cotizado") ──ganar──▶ V
 
 ### Criterios de aceptación
 - [ ] Elegir "Paella Valenciana" llena el valor con su precio y la descripción con la de Opciones de Menú.
-- [ ] Editar una cotización cuyo negocio sigue "Cotizado" cambia también el negocio en el CRM.
+- [x] Editar una cotización cuyo negocio sigue "Cotizado" cambia también el negocio en el CRM. _(verificado por el dueño, 2026-12-27)_
 - [ ] Editar una cotización cuyo negocio ya está "Ganado" y cambiar el vendedor es rechazado con mensaje claro.
-- [ ] Si el guardado falla, el mensaje de error aparece resaltado en rojo y a la vista (2026-11-17).
+- [x] Si el guardado falla, el mensaje de error aparece resaltado en rojo y a la vista (2026-11-17). _(verificado por el dueño, 2026-12-27)_
 - [ ] Las 8 ilustraciones aparecen en el selector y se ven completas (no recortadas) en el PDF.
 - [ ] El PDF muestra el logo grande sin tapar el número ni la fecha.
 - [ ] Una descripción de 5.000 caracteres se guarda; una de más de 10.000 es rechazada con mensaje claro.
@@ -45,7 +45,7 @@ Cotización ──crea──▶ Negocio (CRM, "Cotizado") ──ganar──▶ V
 - [ ] (Propuesta 003 · etapa 3) Tras modificar una venta, CRM y Ventas muestran "Cotización v2 (original $X)", la Agenda muestra "v2" y la logística vendida, y el CRM solo deja cambiar hora y dirección.
 - [x] Agregar una opción de menú y quitar una línea de logística crea la v2 y cambia el valor del negocio, de la venta y de la agenda en una sola operación; si algo falla, no cambia nada. _(verificado por el dueño, 2026-12)_
 - [x] El historial muestra v1 (reconstruida) y v2 con el detalle del cambio, el valor antes → después, el motivo, el usuario y la fecha; se puede descargar el PDF de cada versión. _(verificado por el dueño, 2026-12)_
-- [ ] Los consumos y costos de la venta no cambian al modificar la cotización; Cartera recalcula el saldo.
+- [x] Los consumos y costos de la venta no cambian al modificar la cotización; Cartera recalcula el saldo. _(verificado por el dueño, 2026-12-27)_
 - [ ] Un usuario de Operación o Ventas no puede modificar la cotización de un evento con fecha pasada, ni dejar el valor por debajo de lo ya pagado (solo Administrador).
 - [x] Una línea "Descuento" con valor negativo resta del total; otra línea con valor negativo se rechaza. _(prueba automática, 2026-12-17)_
 - [ ] Editar con el botón normal una cotización vendida está bloqueado (el servidor lo rechaza).
@@ -74,8 +74,8 @@ Cotización ──crea──▶ Negocio (CRM, "Cotizado") ──ganar──▶ V
 - Un negocio cuyo evento cae en otro mes **no aparece** al filtrar el mes actual.
 
 ### Criterios de aceptación
-- [ ] Filtrar noviembre no muestra una cotización con fecha de evento en diciembre.
-- [ ] Ganar un negocio crea la venta y la agenda con el mismo vendedor del negocio.
+- [x] Filtrar noviembre no muestra una cotización con fecha de evento en diciembre. _(verificado por el dueño, 2026-12-27)_
+- [x] Ganar un negocio crea la venta y la agenda con el mismo vendedor del negocio. _(verificado por el dueño, 2026-12-27)_
 - [ ] Una falla al crear la agenda no deja una venta creada sin su negocio ganado.
 - [ ] Eliminar un negocio ganado es rechazado con instrucciones.
 
@@ -95,7 +95,7 @@ Cotización ──crea──▶ Negocio (CRM, "Cotizado") ──ganar──▶ V
 
 ### Criterios de aceptación
 - [ ] Crear una agenda para una venta con vendedor lo deja precargado y bloqueado.
-- [ ] Cambiar la fecha de la venta cambia la fecha en la Agenda sin tocar nada más.
+- [x] Cambiar la fecha de la venta cambia la fecha en la Agenda sin tocar nada más. _(verificado por el dueño, 2026-12-27)_
 - [x] En la Agenda, "Ver cotización" abre el detalle de lo vendido de esa venta, tanto desde la lista como desde la edición. _(verificado por el dueño, 2026-12)_
 - [ ] Una venta antigua sin cotización no muestra el botón.
 - [ ] La Agenda no muestra saldo pendiente ni estado de pago, en la lista ni en el calendario.
