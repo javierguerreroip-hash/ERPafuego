@@ -15,3 +15,9 @@ export function formatCOP(value: number): string {
 export function formatDateOnly(iso: string, options?: Intl.DateTimeFormatOptions): string {
   return new Date(iso).toLocaleDateString('es-CO', { timeZone: 'UTC', ...options });
 }
+
+// Fecha de hoy (AAAA-MM-DD) en Colombia (UTC-5, sin horario de verano). No usar
+// toISOString() directo: después de las 7 p. m. daría la fecha de mañana.
+export function hoyISO(ahora: Date = new Date()): string {
+  return new Date(ahora.getTime() - 5 * 3600 * 1000).toISOString().slice(0, 10);
+}

@@ -20,11 +20,11 @@ import { Modal } from '../components/Modal';
 import { EventoDetailModal } from '../components/EventoDetailModal';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { Field, inputClass } from '../components/Field';
-import { formatCOP, formatDateOnly } from '../lib/format';
+import { formatCOP, formatDateOnly, hoyISO } from '../lib/format';
 
 function emptyForm(): EventoInput {
   return {
-    fecha: new Date().toISOString().slice(0, 10),
+    fecha: hoyISO(),
     clienteId: '',
     opciones: [{ opcionMenuId: '', numeroPersonas: 1 }],
     numeroPersonas: 1,

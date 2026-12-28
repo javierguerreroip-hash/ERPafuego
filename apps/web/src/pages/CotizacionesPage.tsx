@@ -27,7 +27,7 @@ import { generarPdfCotizacion, generateCotizacionPDF } from '../lib/cotizacion-p
 import { CotizacionHistorialModal, ListaCambios } from '../components/CotizacionHistorialModal';
 import { Modal } from '../components/Modal';
 import { Field, inputClass } from '../components/Field';
-import { formatCOP } from '../lib/format';
+import { formatCOP, hoyISO } from '../lib/format';
 
 function emptyLinea(): CotizacionLineaInput {
   return { descripcion: '', cantidad: 1, valorUnitario: 0 };
@@ -35,7 +35,7 @@ function emptyLinea(): CotizacionLineaInput {
 
 function emptyForm(): CotizacionInput {
   return {
-    fecha: new Date().toISOString().slice(0, 10),
+    fecha: hoyISO(),
     asunto: '',
     lugar: '',
     numeroPersonas: 1,

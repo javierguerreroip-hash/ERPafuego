@@ -14,6 +14,7 @@ import type {
 } from '@erp-afuego/shared';
 import { compararCotizaciones } from '@erp-afuego/shared';
 import { prisma } from '../../lib/prisma.js';
+import { hoyColombia } from '../cartera/cartera.calculations.js';
 import { HttpError } from '../../middleware/error.middleware.js';
 import { registrarCambio } from '../auditoria/auditoria.service.js';
 import { datosVentaDeCotizacion } from '../crm/negocio.service.js';
@@ -467,8 +468,9 @@ export async function modificarCotizacionVendida(
   // Controles: evento pasado o abonos por encima del nuevo valor → solo Administrador.
   const pagado =
     Number(evento.agenda?.anticipo ?? 0) + evento.abonos.reduce((suma, a) => suma + Number(a.valor), 0);
-  const inicioHoy = new Date();
-  inicioHoy.setHours(0, 0, 0, 0);
+  // "Hoy" de Colombia: un evento de hoy no cuenta como pasado desde las 7 p. m.
+  const ahora = hoyColombia();
+  const inicioHoy = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), ahora.getUTCDate()));
   const fechaPasada = evento.fecha < inicioHoy;
   const sobrepago = pagado - valorDespuesNuevo > 0.005;
   if (usuario.role !== 'ADMINISTRADOR' && (fechaPasada || sobrepago)) {

@@ -8,7 +8,7 @@ import {
 } from '@erp-afuego/shared';
 import { Modal } from './Modal';
 import { Field, inputClass } from './Field';
-import { formatCOP } from '../lib/format';
+import { formatCOP, hoyISO } from '../lib/format';
 
 export function AbonoModal({
   title,
@@ -30,7 +30,7 @@ export function AbonoModal({
 }) {
   const isEditing = Boolean(initial);
   const [valor, setValor] = useState(initial ? String(initial.valor) : '');
-  const [fecha, setFecha] = useState(initial ? initial.fecha.slice(0, 10) : new Date().toISOString().slice(0, 10));
+  const [fecha, setFecha] = useState(initial ? initial.fecha.slice(0, 10) : hoyISO());
   const [error, setError] = useState<string | null>(null);
   const [tipoPago, setTipoPago] = useState<TipoPagoCliente>(initial?.tipoPago ?? 'ABONO');
   // Lo que falta por pagar sin contar el pago que se está editando.

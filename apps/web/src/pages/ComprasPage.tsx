@@ -25,7 +25,7 @@ import { FacturaBorradorModal } from '../components/FacturaBorradorModal';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { KpiCard } from '../components/KpiCard';
 import { Field, inputClass } from '../components/Field';
-import { formatCOP, formatDateOnly } from '../lib/format';
+import { formatCOP, formatDateOnly, hoyISO } from '../lib/format';
 import { BandejaFacturasModal } from '../components/BandejaFacturasModal';
 
 interface ItemRow {
@@ -44,7 +44,7 @@ const EMPTY_ITEM: ItemRow = { category: '', articuloId: '', quantity: '', unitPr
 function emptyHeader() {
   return {
     proveedorId: '',
-    fecha: new Date().toISOString().slice(0, 10),
+    fecha: hoyISO(),
     facturaNumero: '',
     condicionPago: 'CONTADO' as CondicionPago,
     fechaVencimiento: '',

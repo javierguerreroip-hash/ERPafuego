@@ -1,17 +1,14 @@
 import { useMemo, useState } from 'react';
 import { computeRange, type PeriodType } from '../lib/periods';
-
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
-}
+import { hoyISO } from '../lib/format';
 
 // Estado del filtro de período (día/semana/mes/personalizado) compartido
 // por Inventario (Módulo 4) y el Dashboard (pantalla principal).
 export function usePeriodFilter(initialType: PeriodType = 'MES') {
   const [periodType, setPeriodType] = useState<PeriodType>(initialType);
-  const [refDate, setRefDate] = useState(today());
-  const [customStart, setCustomStart] = useState(today());
-  const [customEnd, setCustomEnd] = useState(today());
+  const [refDate, setRefDate] = useState(hoyISO());
+  const [customStart, setCustomStart] = useState(hoyISO());
+  const [customEnd, setCustomEnd] = useState(hoyISO());
 
   const { start, end } = useMemo(
     () => computeRange(periodType, refDate, customStart, customEnd),

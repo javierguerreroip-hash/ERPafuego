@@ -29,7 +29,7 @@ import { CotizacionDetalleModal } from '../components/CotizacionDetalleModal';
 import { EtiquetaVersion } from '../components/EtiquetaVersion';
 import { KpiCard } from '../components/KpiCard';
 import { Field, inputClass } from '../components/Field';
-import { formatCOP, formatDateOnly } from '../lib/format';
+import { formatCOP, formatDateOnly, hoyISO } from '../lib/format';
 
 const ETAPA_COLORS: Record<EtapaNegocio, string> = {
   COTIZADO: '#64748b',
@@ -41,7 +41,7 @@ function emptyForm(vendedorId: string): NegocioInput {
   return {
     clienteId: '',
     nombreEvento: '',
-    fechaEvento: new Date().toISOString().slice(0, 10),
+    fechaEvento: hoyISO(),
     valorAntesImpuestos: 0,
     vendedorId,
   };
