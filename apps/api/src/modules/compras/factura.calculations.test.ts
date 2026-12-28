@@ -320,6 +320,19 @@ describe('leerPesoDelNombre', () => {
 });
 
 describe('convertirLinea — la unidad del artículo manda y el valor de la línea no cambia', () => {
+  it('Lácteos Buenos Aires "x 25 U x 1406.5 G": 6 paquetes son 8,439 kg, no 6 kg', () => {
+    const r = convertirLinea({
+      costoLinea: 311254,
+      cantidadFactura: 6,
+      codigoUnidadFactura: '94',
+      descripcion: 'CT7351 Chorizo Ternera x 25 U x 1406.5 G',
+      unidadArticulo: 'Kilos',
+      ultimoPrecio: 0,
+    });
+    expect(r.cantidad).toBe(8.439);
+    expect(r.precioUnitario).toBeCloseTo(36882.81, 1);
+  });
+
   it('Chorizo "20UND*1125GR": el peso es de todo el paquete → 1,125 kg a $49.680/kg', () => {
     const r = convertirLinea({
       costoLinea: 55890,
