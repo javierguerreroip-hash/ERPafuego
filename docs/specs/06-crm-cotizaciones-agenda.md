@@ -46,7 +46,7 @@ Cotización ──crea──▶ Negocio (CRM, "Cotizado") ──ganar──▶ V
 - [x] Agregar una opción de menú y quitar una línea de logística crea la v2 y cambia el valor del negocio, de la venta y de la agenda en una sola operación; si algo falla, no cambia nada. _(verificado por el dueño, 2026-12)_
 - [x] El historial muestra v1 (reconstruida) y v2 con el detalle del cambio, el valor antes → después, el motivo, el usuario y la fecha; se puede descargar el PDF de cada versión. _(verificado por el dueño, 2026-12)_
 - [x] Los consumos y costos de la venta no cambian al modificar la cotización; Cartera recalcula el saldo. _(verificado por el dueño, 2026-12-27)_
-- [ ] Un usuario de Operación o Ventas no puede modificar la cotización de un evento con fecha pasada, ni dejar el valor por debajo de lo ya pagado (solo Administrador).
+- [x] Un usuario de Operación o Ventas no puede modificar la cotización de un evento con fecha pasada, ni dejar el valor por debajo de lo ya pagado (solo Administrador). _(confirmado por el dueño, 2026-12-27)_
 - [x] Una línea "Descuento" con valor negativo resta del total; otra línea con valor negativo se rechaza. _(prueba automática, 2026-12-17)_
 - [ ] Editar con el botón normal una cotización vendida está bloqueado (el servidor lo rechaza).
 

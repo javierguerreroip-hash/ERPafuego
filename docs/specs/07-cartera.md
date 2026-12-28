@@ -48,9 +48,9 @@ desde cuándo y qué está vencido.
 - [x] Con la fecha del evento ya pasada y saldo > 0, el estado es Vencida. _(prueba automática, 2026-12-17)_
 - [x] Una compra de contado no genera cuenta por pagar. _(prueba automática, 2026-12-17)_
 - [x] Un abono que deja el saldo en 0 pone la fila en Pagada. _(prueba automática, 2026-12-17)_
-- [ ] Un usuario Operación no ve el botón "Editar" en un abono.
+- [x] Un usuario Operación no ve el botón "Editar" en un abono. _(confirmado por el dueño, 2026-12-27)_
 - [x] Un pago de tipo Anticipo, Abono o Pago total baja el saldo una sola vez; "Pago total" deja la fila Pagada. _(verificado por el dueño, 2026-12-27)_
-- [ ] Un pago anulado no suma, se ve tachado con su motivo y solo el Administrador puede anular.
+- [x] Un pago anulado no suma, se ve tachado con su motivo y solo el Administrador puede anular. _(confirmado por el dueño, 2026-12-27)_
 
 ## Pruebas que lo vigilan
 `apps/api/src/modules/cartera/cartera.calculations.test.ts` (`calcularSaldoPendiente`, `calcularEstadoCartera`).
