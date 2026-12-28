@@ -42,7 +42,7 @@ las **Cuentas por Pagar** (si la compra fue a crédito).
 
 ## Criterios de aceptación
 - [ ] Registrar una factura de 12 ítems (con artículos repetidos) termina bien y no da "Error interno".
-- [ ] Registrar la misma factura dos veces para el mismo proveedor es rechazado, aunque el número se escriba con un espacio o guion distinto ("FE24364" vs "FE 24364").
+- [x] Registrar la misma factura dos veces para el mismo proveedor es rechazado, aunque el número se escriba con un espacio o guion distinto ("FE24364" vs "FE 24364"). _(verificado por el dueño, 2026-12-27)_
 - [x] Tras registrar, el último precio de compra del artículo cambia en Artículos. _(verificado por el dueño, 2026-12-27)_
 - [x] Al elegir un artículo se ve su unidad de medida. _(verificado por el dueño, 2026-12-27)_
 - [ ] Eliminar una compra de una factura con abonos es rechazado con mensaje claro.
@@ -60,7 +60,7 @@ las **Cuentas por Pagar** (si la compra fue a crédito).
 - [ ] (Propuesta 006) Al elegir en el borrador un artículo que ya está en la factura registrada, la línea se desmarca con una nota. En una factura a crédito ya pagada, agregar líneas pide confirmar el saldo pendiente.
 - [x] (Propuesta 006) Cargar el zip de una factura ya registrada ofrece "Agregar líneas a la factura", con las líneas ya existentes desmarcadas. _(verificado por el dueño, 2026-12)_
 - [ ] (Propuesta 005, etapa 2) La compra guardada desde una factura muestra "Ver archivo" y descarga el zip/xml original. Al eliminar la última línea de esa factura desaparece su archivo.
-- [ ] (Propuesta 005) Cargar de nuevo una factura ya registrada avisa y no deja guardar. Una factura a crédito (FE564, vence 2027-01-09) crea su Cuenta por Pagar al guardar.
+- [x] (Propuesta 005) Cargar de nuevo una factura ya registrada avisa y no deja guardar. Una factura a crédito (FE564, vence 2027-01-09) crea su Cuenta por Pagar al guardar. _(verificado por el dueño, 2026-12-27)_
 
 ## Decisiones y su porqué
 - **Límite de tiempo de la transacción = 20 s** (2026-09-28). Una factura real de 12 ítems tardaba ~6 s y superaba el límite por defecto (5 s). Se resolvió validando todos los artículos con una sola consulta antes de abrir la transacción.
