@@ -320,6 +320,31 @@ describe('leerPesoDelNombre', () => {
 });
 
 describe('convertirLinea — la unidad del artículo manda y el valor de la línea no cambia', () => {
+  it('Chorizo "20UND*1125GR": el peso es de todo el paquete → 1,125 kg a $49.680/kg', () => {
+    const r = convertirLinea({
+      costoLinea: 55890,
+      cantidadFactura: 1,
+      codigoUnidadFactura: '94',
+      descripcion: 'CHORIZO COLANTA TERNERA 20UND*1125GR',
+      unidadArticulo: 'Kilos',
+      ultimoPrecio: 0,
+    });
+    expect(r.cantidad).toBe(1.125);
+    expect(r.precioUnitario).toBe(49680);
+  });
+
+  it('el mismo chorizo, con el artículo por unidad, son 20 unidades', () => {
+    const r = convertirLinea({
+      costoLinea: 55890,
+      cantidadFactura: 1,
+      codigoUnidadFactura: '94',
+      descripcion: 'CHORIZO COLANTA TERNERA 20UND*1125GR',
+      unidadArticulo: 'und',
+      ultimoPrecio: 0,
+    });
+    expect(r.cantidad).toBe(20);
+  });
+
   it('Colombina AVSA: 22,45 kg, costo $447.877 (con el 25 % de descuento ya aplicado) → ≈ $19.950/kg', () => {
     const r = convertirLinea({
       costoLinea: 447877,

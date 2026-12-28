@@ -146,7 +146,13 @@ export function leerPesoDelNombre(descripcion: string): PesoDelNombre {
     return { kgPorUnidad: kgBruto, unidadesPorEmpaque, ambiguo: false, criterio: 'BRUTO' };
   }
   if (pesos.length > 1) return { kgPorUnidad: null, unidadesPorEmpaque, ambiguo: true };
-  const kg = unidadesPorEmpaque ? pesos[0] * unidadesPorEmpaque : pesos[0];
+  // "20UND*1125GR" (con asterisco): los 1.125 g son de TODO el paquete, no de
+  // cada unidad (regla del dueño, 2026-12-27). "12UND x 25gr" sigue siendo por
+  // unidad. Se mira el texto original porque normalizar quita el asterisco.
+  const pesoDelPaquete = /\d\s*(?:und|unds|unid|unidades|uds|ud)\s*\*\s*\d+(?:[.,]\d+)*\s*(?:kilos|kilo|kgs|kg|gramos|grs|gr|g|libras|libra|lbs|lb|lib)\b/i.test(
+    descripcion,
+  );
+  const kg = unidadesPorEmpaque && !pesoDelPaquete ? pesos[0] * unidadesPorEmpaque : pesos[0];
   return { kgPorUnidad: kg, unidadesPorEmpaque, ambiguo: false };
 }
 
