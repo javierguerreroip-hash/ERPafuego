@@ -42,7 +42,7 @@ Cotización ──crea──▶ Negocio (CRM, "Cotizado") ──ganar──▶ V
 - [ ] El PDF muestra el logo grande sin tapar el número ni la fecha.
 - [ ] Una descripción de 5.000 caracteres se guarda; una de más de 10.000 es rechazada con mensaje claro.
 - [x] (Propuesta 003) "Modificar vendida" exige el motivo; sin motivo no guarda. _(verificado por el dueño, 2026-12)_
-- [ ] (Propuesta 003 · etapa 3) Tras modificar una venta, CRM y Ventas muestran "Cotización v2 (original $X)", la Agenda muestra "v2" y la logística vendida, y el CRM solo deja cambiar hora y dirección.
+- [x] (Propuesta 003 · etapa 3) Tras modificar una venta, CRM y Ventas muestran "Cotización v2 (original $X)", la Agenda muestra "v2" y la logística vendida, y el CRM solo deja cambiar hora y dirección. _(verificado por el dueño, 2026-12-27)_
 - [x] Agregar una opción de menú y quitar una línea de logística crea la v2 y cambia el valor del negocio, de la venta y de la agenda en una sola operación; si algo falla, no cambia nada. _(verificado por el dueño, 2026-12)_
 - [x] El historial muestra v1 (reconstruida) y v2 con el detalle del cambio, el valor antes → después, el motivo, el usuario y la fecha; se puede descargar el PDF de cada versión. _(verificado por el dueño, 2026-12)_
 - [x] Los consumos y costos de la venta no cambian al modificar la cotización; Cartera recalcula el saldo. _(verificado por el dueño, 2026-12-27)_
