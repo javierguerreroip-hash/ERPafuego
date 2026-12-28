@@ -9,7 +9,7 @@ import { InventarioFinalFisicoModal } from '../components/InventarioFinalFisicoM
 import { InventarioFinalFisicoImportModal } from '../components/InventarioFinalFisicoImportModal';
 import { KpiCard } from '../components/KpiCard';
 import { inputClass } from '../components/Field';
-import { formatCOP } from '../lib/format';
+import { formatCOP, formatCantidad } from '../lib/format';
 
 export function InventarioPage() {
   const { token, user } = useAuth();
@@ -182,7 +182,7 @@ export function InventarioPage() {
                   <td className="px-4 py-2">
                     {item.inventarioInicialRegistrado ? (
                       <>
-                        {item.inventarioInicialQuantity} {item.unit}
+                        {formatCantidad(item.inventarioInicialQuantity)} {item.unit}
                         <p className="text-xs text-neutral-400">{formatCOP(item.inventarioInicialValue)}</p>
                       </>
                     ) : (
@@ -190,16 +190,16 @@ export function InventarioPage() {
                     )}
                   </td>
                   <td className="px-4 py-2">
-                    {item.comprasQuantity} {item.unit}
+                    {formatCantidad(item.comprasQuantity)} {item.unit}
                     <p className="text-xs text-neutral-400">{formatCOP(item.comprasValue)}</p>
                   </td>
                   <td className="px-4 py-2">
-                    {item.consumoQuantity} {item.unit}
+                    {formatCantidad(item.consumoQuantity)} {item.unit}
                     <p className="text-xs text-neutral-400">{formatCOP(item.consumoValue)}</p>
                   </td>
                   <td className="px-4 py-2">
                     <span className={item.inventarioFinalTeoricoQuantity < 0 ? 'text-red-600' : ''}>
-                      {item.inventarioFinalTeoricoQuantity} {item.unit}
+                      {formatCantidad(item.inventarioFinalTeoricoQuantity)} {item.unit}
                     </span>
                     <p className="text-xs text-neutral-400">
                       {formatCOP(item.inventarioFinalTeoricoValue)}
@@ -208,7 +208,7 @@ export function InventarioPage() {
                   <td className="px-4 py-2">
                     {item.conteo1Quantity !== null ? (
                       <>
-                        {item.conteo1Quantity} {item.unit}
+                        {formatCantidad(item.conteo1Quantity)} {item.unit}
                         <p
                           className={`text-xs ${
                             (item.conteo1DesviacionQuantity ?? 0) === 0
@@ -216,7 +216,7 @@ export function InventarioPage() {
                               : 'font-medium text-red-500'
                           }`}
                         >
-                          Dif.: {item.conteo1DesviacionQuantity} {item.unit} —{' '}
+                          Dif.: {formatCantidad(item.conteo1DesviacionQuantity)} {item.unit} —{' '}
                           {formatCOP(item.conteo1DesviacionValue ?? 0)}
                         </p>
                       </>
@@ -227,7 +227,7 @@ export function InventarioPage() {
                   <td className="px-4 py-2">
                     {item.inventarioFinalFisicoRegistrado ? (
                       <>
-                        {item.inventarioFinalFisicoQuantity} {item.unit}
+                        {formatCantidad(item.inventarioFinalFisicoQuantity)} {item.unit}
                         <p className="text-xs text-neutral-400">
                           {formatCOP(item.inventarioFinalFisicoValue)}
                         </p>
@@ -240,7 +240,7 @@ export function InventarioPage() {
                     {item.inventarioFinalFisicoRegistrado ? (
                       <>
                         <span className={item.desviacionQuantity < 0 ? 'text-red-600' : ''}>
-                          {item.desviacionQuantity} {item.unit}
+                          {formatCantidad(item.desviacionQuantity)} {item.unit}
                         </span>
                         <p
                           className={`text-xs ${item.desviacionValue < 0 ? 'text-red-500' : 'text-neutral-400'}`}

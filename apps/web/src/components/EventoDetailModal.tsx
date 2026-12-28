@@ -7,7 +7,7 @@ import {
 } from '@erp-afuego/shared';
 import { apiFetch } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
-import { formatCOP } from '../lib/format';
+import { formatCOP, formatCantidad } from '../lib/format';
 import { ArchivosSection } from './ArchivosSection';
 import { EtiquetaVersion } from './EtiquetaVersion';
 import { Modal } from './Modal';
@@ -241,7 +241,7 @@ export function EventoDetailModal({
                         </td>
                         <td className="px-3 py-2">
                           {readOnly ? (
-                            `${consumo.quantity} ${consumo.unit}`
+                            `${formatCantidad(consumo.quantity)} ${consumo.unit}`
                           ) : (
                             <>
                               <input

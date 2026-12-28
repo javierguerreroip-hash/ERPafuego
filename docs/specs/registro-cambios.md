@@ -10,6 +10,7 @@ Desde 2026-11-18, cada fila nueva debe enlazar a su ficha.
 
 | Fecha | Cambio | Hash |
 |---|---|---|
+| 2026-12-27 | Corrección: las cantidades se muestran con coma decimal ("1,125 Kilos" en vez de "1.125", que se leía como miles) en Compras, historial de precios, consumos, Inventario y Juego de Inventarios | pendiente |
 | 2026-12-27 | Compras: en "20UND*1125GR" el peso es de todo el paquete (antes se multiplicaba por 20 y el precio por kg salía 20 veces menor). Ficha 02 | pendiente |
 | 2026-12-27 | Corrección: después de las 7 p. m. los formularios y filtros proponían la fecha de mañana (se calculaba en hora UTC); ahora usan la fecha de Colombia | pendiente |
 | 2026-12-27 | Corrección: en la Agenda el vendedor salía "Sin asignar" cuando era un Administrador; la lista ahora los incluye, como el CRM | pendiente |

@@ -25,7 +25,7 @@ import { FacturaBorradorModal } from '../components/FacturaBorradorModal';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { KpiCard } from '../components/KpiCard';
 import { Field, inputClass } from '../components/Field';
-import { formatCOP, formatDateOnly, hoyISO } from '../lib/format';
+import { formatCOP, formatDateOnly, hoyISO, formatCantidad } from '../lib/format';
 import { BandejaFacturasModal } from '../components/BandejaFacturasModal';
 
 interface ItemRow {
@@ -464,7 +464,7 @@ export function ComprasPage() {
                   </td>
                   <td className="px-4 py-2">{compra.proveedorNombre}</td>
                   <td className="px-4 py-2">
-                    {compra.quantity} {compra.unit}
+                    {formatCantidad(compra.quantity)} {compra.unit}
                   </td>
                   <td className="px-4 py-2">{formatCOP(compra.unitPrice)}</td>
                   <td className="px-4 py-2">{formatCOP(compra.totalValue)}</td>

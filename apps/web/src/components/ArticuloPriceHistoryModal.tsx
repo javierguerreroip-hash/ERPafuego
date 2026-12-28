@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ArticuloDTO, CompraDTO } from '@erp-afuego/shared';
 import { apiFetch } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
-import { formatCOP, formatDateOnly } from '../lib/format';
+import { formatCOP, formatDateOnly, formatCantidad } from '../lib/format';
 import { Modal } from './Modal';
 
 export function ArticuloPriceHistoryModal({
@@ -51,7 +51,7 @@ export function ArticuloPriceHistoryModal({
                   <td className="px-2 py-2">{formatDateOnly(compra.fecha)}</td>
                   <td className="px-2 py-2">{compra.proveedorNombre}</td>
                   <td className="px-2 py-2">
-                    {compra.quantity} {compra.unit}
+                    {formatCantidad(compra.quantity)} {compra.unit}
                   </td>
                   <td className="px-2 py-2">{formatCOP(compra.unitPrice)}</td>
                   <td className="px-2 py-2">{compra.facturaNumero}</td>

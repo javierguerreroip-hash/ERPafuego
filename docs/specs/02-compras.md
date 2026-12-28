@@ -44,10 +44,10 @@ las **Cuentas por Pagar** (si la compra fue a crédito).
 - [ ] Registrar una factura de 12 ítems (con artículos repetidos) termina bien y no da "Error interno".
 - [ ] Registrar la misma factura dos veces para el mismo proveedor es rechazado, aunque el número se escriba con un espacio o guion distinto ("FE24364" vs "FE 24364").
 - [ ] Tras registrar, el último precio de compra del artículo cambia en Artículos.
-- [ ] Al elegir un artículo se ve su unidad de medida.
+- [x] Al elegir un artículo se ve su unidad de medida. _(verificado por el dueño, 2026-12-27)_
 - [ ] Eliminar una compra de una factura con abonos es rechazado con mensaje claro.
 - [ ] Un usuario Operación no ve el botón Eliminar.
-- [ ] (Propuesta 005) Cargar el zip de una factura electrónica muestra el borrador con proveedor, fecha, número y líneas; nada se guarda hasta confirmar.
+- [x] (Propuesta 005) Cargar el zip de una factura electrónica muestra el borrador con proveedor, fecha, número y líneas; nada se guarda hasta confirmar. _(verificado por el dueño, 2026-12-27)_
 - [x] (Propuesta 005) Colombina AVSA: 22,45 kg, costo $447.877 → ≈ $19.950/kg. Tortilla EURO: costo $29.400 por 4 und → $7.350 por unidad. _(verificado por el dueño, 2026-12)_
 - [ ] (Propuesta 005) Costilla La Riojana: 6,30 kg aunque el XML diga "unidad". El impuesto a la bolsa ($73) queda en el total: $126.073.
 - [ ] (Propuesta 005) Hamburguesa 35 und × 150 g → 5,25 kg a $40.000/kg (artículo en kg). El arroz con peso ambiguo pide confirmar.

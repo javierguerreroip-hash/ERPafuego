@@ -21,3 +21,8 @@ export function formatDateOnly(iso: string, options?: Intl.DateTimeFormatOptions
 export function hoyISO(ahora: Date = new Date()): string {
   return new Date(ahora.getTime() - 5 * 3600 * 1000).toISOString().slice(0, 10);
 }
+
+// Cantidad con coma decimal ("1,125 Kilos"): con punto se lee como miles.
+export function formatCantidad(value: number | null | undefined): string {
+  return value === null || value === undefined ? '' : value.toLocaleString('es-CO', { maximumFractionDigits: 3 });
+}

@@ -7,7 +7,7 @@ import { PeriodPickerControls } from '../components/PeriodPickerControls';
 import { KpiCard } from '../components/KpiCard';
 import { ExportButtons } from '../components/ExportButtons';
 import { inputClass } from '../components/Field';
-import { formatCOP } from '../lib/format';
+import { formatCOP, formatCantidad } from '../lib/format';
 
 const EXPORT_COLUMNS = [
   { key: 'articulo', label: 'Artículo' },
@@ -153,7 +153,7 @@ export function JuegoInventariosPage() {
                   <td className="px-4 py-2">
                     {item.inventarioFinalFisicoRegistrado ? (
                       <>
-                        {item.inventarioFinalFisicoQuantity} {item.unit}
+                        {formatCantidad(item.inventarioFinalFisicoQuantity)} {item.unit}
                         <p className="text-xs text-neutral-400">
                           {formatCOP(item.inventarioFinalFisicoValue)}
                         </p>
