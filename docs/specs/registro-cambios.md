@@ -10,6 +10,7 @@ Desde 2026-11-18, cada fila nueva debe enlazar a su ficha.
 
 | Fecha | Cambio | Hash |
 |---|---|---|
+| 2026-12-29 | Compras: las arepitas yuca cajonera son Arepas Parrilleritas, en paquetes de 24 unidades (regla del dueño, ficha 02) | — |
 | 2026-12-29 | Compras: "queso papialpa" en una factura es el artículo Queso Para Asar (regla del dueño, ficha 02) | — |
 | 2026-12-27 | Compras: el último precio es el de la compra con la fecha más reciente; antes, cargar una factura antigua lo reemplazaba. Ficha 02 | pendiente |
 | 2026-12-27 | Corrección: las cantidades se muestran con coma decimal ("1,125 Kilos" en vez de "1.125", que se leía como miles) en Compras, historial de precios, consumos, Inventario y Juego de Inventarios | pendiente |

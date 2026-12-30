@@ -208,12 +208,18 @@ export function convertirLinea(e: ConversionEntrada): ConversionLinea {
   const alertas: string[] = [];
   let cantidad: number | null = null;
   let confirmar = false;
+  const porPaquete = reglaDe(e.descripcion)?.unidadesPorPaquete;
 
   if (familia === 'UND') {
     if (codigo === 'KG' || codigo === 'GR' || codigo === 'LB') {
       confirmar = true;
       alertas.push(
         `La factura trae esta línea en peso pero el artículo se maneja por ${e.unidadArticulo}: indica la cantidad en unidades.`,
+      );
+    } else if (porPaquete !== undefined) {
+      cantidad = e.cantidadFactura * porPaquete;
+      alertas.push(
+        `Este producto viene en paquetes de ${porPaquete} unidades: ${e.cantidadFactura} × ${porPaquete} und.`,
       );
     } else if (peso.unidadesPorEmpaque !== null) {
       // "12UND" o "PQ15": cada unidad de la factura es un empaque de 12 (o 15) unidades.
@@ -378,14 +384,22 @@ export function sugerirArticulo(
 
 // Nombres distintos de un mismo artículo: reglas fijadas por el dueño (ficha 02).
 // Van por encima de la memoria del proveedor y del parecido de nombre.
-const MISMO_ARTICULO = [{ texto: /\b(queso )?papi ?alpa\b/, articulo: 'queso para asar' }];
+const MISMO_ARTICULO: { texto: RegExp; articulo: string; unidadesPorPaquete?: number }[] = [
+  { texto: /\b(queso )?papi ?alpa\b/, articulo: 'queso para asar' },
+  // El nombre no dice cuántas trae el paquete: son 24 (regla del dueño, 2026-12-29).
+  { texto: /\barepitas? (de )?yuca cajonera asar\b/, articulo: 'arepas parrilleritas', unidadesPorPaquete: 24 },
+];
+
+function reglaDe(descripcion: string) {
+  const t = normalizarTexto(descripcion);
+  return MISMO_ARTICULO.find((r) => r.texto.test(t));
+}
 
 export function articuloPorRegla(
   descripcion: string,
   articulos: ArticuloBasico[],
 ): ArticuloBasico | null {
-  const t = normalizarTexto(descripcion);
-  const regla = MISMO_ARTICULO.find((r) => r.texto.test(t));
+  const regla = reglaDe(descripcion);
   if (!regla) return null;
   return articulos.find((a) => normalizarTexto(a.name) === regla.articulo) ?? null;
 }
@@ -476,7 +490,9 @@ export function armarLineas(
       recordadoArticulo ??
       sugerirArticulo(textoBusqueda, articulos);
     const recordado = recordadoArticulo !== undefined && recordadoArticulo.id === articulo?.id;
-    const equivalencia = recordado && alias ? alias.equivalencia : null;
+    // El paquete fijado por regla pesa más que la equivalencia recordada.
+    const equivalencia =
+      recordado && alias && !reglaDe(l.descripcion)?.unidadesPorPaquete ? alias.equivalencia : null;
 
     let conversion: ConversionLinea | null = null;
     if (articulo) {

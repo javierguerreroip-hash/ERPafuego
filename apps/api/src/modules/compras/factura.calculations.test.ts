@@ -759,6 +759,20 @@ describe('mismo artículo con otro nombre', () => {
     expect(articuloPorRegla('Papialpa bloque', articulos)?.id).toBe('q2');
   });
 
+  it('arepitas cajonera: paquete de 24 unidades aunque el nombre no lo diga', () => {
+    const r = convertirLinea({
+      costoLinea: 49160,
+      cantidadFactura: 4,
+      codigoUnidadFactura: 'NIU',
+      descripcion: 'AREPITAS YUCA CAJONERA ASAR X 300GR',
+      unidadArticulo: 'Und',
+      ultimoPrecio: 0,
+    });
+    expect(r.cantidad).toBe(96);
+    expect(r.precioUnitario).toBe(512.08);
+    expect(r.requiereConfirmacion).toBe(false);
+  });
+
   it('los demás quesos no cambian', () => {
     expect(articuloPorRegla('QUESO DOBLE CREMA', articulos)).toBeNull();
   });
