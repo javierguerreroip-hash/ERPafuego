@@ -15,6 +15,7 @@ import {
   normalizarNumeroFactura,
   normalizarTexto,
   sugerirArticulo,
+  articuloPorRegla,
   variacionPrecio,
 } from './factura-calculos.js';
 import {
@@ -744,6 +745,22 @@ describe('sugerirArticulo', () => {
 
   it('si no se parece a nada no sugiere nada', () => {
     expect(sugerirArticulo('Jugo de naranja', articulos)).toBeNull();
+  });
+});
+
+describe('mismo artículo con otro nombre', () => {
+  const articulos = [
+    { id: 'q1', name: 'Queso', unit: 'Kilos', lastPurchasePrice: 0 },
+    { id: 'q2', name: 'Queso Para Asar', unit: 'Kilos', lastPurchasePrice: 0 },
+  ];
+
+  it('queso papialpa es queso para asar', () => {
+    expect(articuloPorRegla('QUESO PAPIALPA ALPINA X 500 G', articulos)?.id).toBe('q2');
+    expect(articuloPorRegla('Papialpa bloque', articulos)?.id).toBe('q2');
+  });
+
+  it('los demás quesos no cambian', () => {
+    expect(articuloPorRegla('QUESO DOBLE CREMA', articulos)).toBeNull();
   });
 });
 

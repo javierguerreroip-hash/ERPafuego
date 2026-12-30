@@ -376,6 +376,20 @@ export function sugerirArticulo(
   return mejorPuntaje >= UMBRAL_SUGERENCIA ? mejor : null;
 }
 
+// Nombres distintos de un mismo artículo: reglas fijadas por el dueño (ficha 02).
+// Van por encima de la memoria del proveedor y del parecido de nombre.
+const MISMO_ARTICULO = [{ texto: /\b(queso )?papi ?alpa\b/, articulo: 'queso para asar' }];
+
+export function articuloPorRegla(
+  descripcion: string,
+  articulos: ArticuloBasico[],
+): ArticuloBasico | null {
+  const t = normalizarTexto(descripcion);
+  const regla = MISMO_ARTICULO.find((r) => r.texto.test(t));
+  if (!regla) return null;
+  return articulos.find((a) => normalizarTexto(a.name) === regla.articulo) ?? null;
+}
+
 // ───────────────────────────── Proveedor ─────────────────────────────
 
 /** El NIT del XML no trae dígito de verificación; en Proveedores puede traerlo. */
@@ -453,12 +467,15 @@ export function armarLineas(
   }
 
   return base.map((l) => {
-    // 1) Memoria del proveedor; 2) parecido de nombre.
+    // 1) Regla del dueño; 2) memoria del proveedor; 3) parecido de nombre.
     const alias = buscarAlias(aliases, l.codigoProveedor, l.descripcion);
     const recordadoArticulo = alias ? articulos.find((a) => a.id === alias.articuloId) : undefined;
     const textoBusqueda = l.esImpuestoSinLinea ? 'impuesto bolsa' : l.descripcion;
-    const articulo = recordadoArticulo ?? sugerirArticulo(textoBusqueda, articulos);
-    const recordado = recordadoArticulo !== undefined;
+    const articulo =
+      articuloPorRegla(l.descripcion, articulos) ??
+      recordadoArticulo ??
+      sugerirArticulo(textoBusqueda, articulos);
+    const recordado = recordadoArticulo !== undefined && recordadoArticulo.id === articulo?.id;
     const equivalencia = recordado && alias ? alias.equivalencia : null;
 
     let conversion: ConversionLinea | null = null;
